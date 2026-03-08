@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Màn hình Nhà bếp", subheading: "Role: <code>Nhà bếp</code> hoặc <code>Quản lý</code>. Xem và cập nhật trạng thái món.", nav: [], showAuthPill: true, showAccountLink: false }) %>
+
+      <div class="grid">
+        <div class="card col-12">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Queue món</h2>
+              <div class="hint">Ưu tiên xử lý theo thứ tự thời gian. Trạng thái gợi ý: PENDING → COOKING → READY → SERVED.</div>
+            </div>
+            <div class="actions">
+              <select id="statusFilter">
+                <option value="PENDING">Chờ làm (PENDING)</option>
+                <option value="COOKING">Đang nấu (COOKING)</option>
+                <option value="READY">Xong (READY)</option>
+              </select>
+              <button class="secondary" id="reload">Tải lại</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="table-wrap">
+            <table class="table">
+            <thead>
+              <tr>
+                <th>Bàn</th>
+                <th>Món</th>
+                <th>SL</th>
+                <th>Ghi chú</th>
+                <th>Trạng thái</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+            </table>
+          </div>
+          <div id="empty" class="empty" style="display:none; margin-top: 12px">Chưa có món trong trạng thái này.</div>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      // Front-guard: chỉ cho Nhà bếp / Quản lý
+      if (!__demo.requireRole(["Nhà bếp", "Quản lý"], { redirectTo: "/" })) {
+        throw new Error("unauthorized");
+      }
+
+      function badgeClass(s) {
+        if (s === "READY") return "badge ok";
+        if (s === "COOKING") return "badge warn";
+        return "badge";
+      }
+
+      async function loadQueue() {
+        const status = document.getElementById("statusFilter").value;
+        const items = await __demo.api(`/api/kitchen/items?status=${encodeURIComponent(status)}`, { auth: true });
+        const tbody = document.getElementById("tbody");
+        tbody.innerHTML = "";
+        document.getElementById("empty").style.display = items.length ? "none" : "block";
+
+        for (const it of items) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${it.tableNumber ?? ""}</strong></td>
+            <td><strong>${it.menuItemName ?? ""}</strong></td>
+            <td>${it.quantity}</td>
+            <td class="muted">${it.note ?? ""}</td>
+            <td><span class="${badgeClass(it.status)}">${it.status}</span></td>
+            <td style="white-space:nowrap">
+              <button class="secondary" data-next="COOKING">Nấu</button>
+              <button class="ok" data-next="READY">Xong</button>
+              <button class="secondary" data-next="SERVED">Đã ra</button>
+            </td>
+          `;
+          tr.querySelectorAll("button").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              try {
+                await __demo.withBusy(btn, async () => {
+                  await __demo.api(`/api/orders/kitchen/order-items/${it._id}/status`, {
+                    method: "PATCH",
+                    auth: true,
+                    body: { status: btn.dataset.next },
+                  });
+                }, "...");
+                __demo.toast("Đã cập nhật trạng thái.");
+                await loadQueue();
+              } catch (e) {
+                __demo.toast(e.message);
+              }
+            });
+          });
+          tbody.appendChild(tr);
+        }
+      }
+
+      if (typeof __demo !== "undefined") __demo.updateAuthPill();
+
+      document.getElementById("reload").addEventListener("click", () => __demo.withBusy(document.getElementById("reload"), () => loadQueue(), "Đang tải...").catch((e) => __demo.toast(e.message)));
+      document.getElementById("statusFilter").addEventListener("change", () => loadQueue().catch(()=>{}));
+
+      (async () => {
+        try {
+          await loadQueue();
+          setInterval(() => loadQueue().catch(()=>{}), 3000);
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      })();
+    </script>
+  </body>
+</html>
+

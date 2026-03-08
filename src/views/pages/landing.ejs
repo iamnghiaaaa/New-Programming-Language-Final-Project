@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title: "Đăng nhập" }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Đăng nhập", subheading: "Nhập username và mật khẩu để tiếp tục.", nav: [], showAuthPill: true }) %>
+
+      <div class="grid">
+        <div class="card col-12">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Đăng nhập</h2>
+              <div class="hint">
+                Nhân viên: tài khoản do Quản lý tạo trong giao diện Admin. Khách: đăng ký để tạo tài khoản (mặc định là tài khoản khách), sau đó đăng nhập.
+              </div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <input class="grow" id="username" placeholder="Username" autocomplete="username" />
+          </div>
+          <div class="spacer"></div>
+          <div class="row">
+            <input class="grow" id="password" placeholder="Mật khẩu" type="password" autocomplete="current-password" />
+          </div>
+          <div class="spacer"></div>
+          <div class="row">
+            <button id="loginBtn">Đăng nhập</button>
+            <a class="pill" href="/register">Đăng ký</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      if (typeof __demo !== "undefined") {
+        __demo.updateAuthPill();
+        var u = __demo.getUser();
+        if (u && u.type !== "customer") { window.location.href = "/home"; }
+      }
+
+      async function loginAndRedirect(username, password) {
+        // 1) Thử đăng nhập nhân viên (bảng User) trước
+        try {
+          const data = await __demo.api("/api/auth/login", { method: "POST", body: { username, password } });
+          __demo.setToken(data.token);
+          __demo.setUser(data.user);
+          __demo.toast("Đăng nhập thành công.");
+          window.location.href = "/home";
+          return;
+        } catch (e) {
+          if (e && e.status !== 404) throw e;
+        }
+
+        // 2) Không tìm thấy trong User → thử đăng nhập khách (bảng Customer). Nếu có sẽ vào /customer.
+        const data = await __demo.api("/api/auth/customer/login", { method: "POST", body: { username, password } });
+        __demo.setToken(data.token);
+        __demo.setUser(data.user);
+        __demo.toast("Đăng nhập thành công.");
+        window.location.href = "/customer";
+      }
+
+      document.getElementById("loginBtn").addEventListener("click", async () => {
+        await __demo.withBusy(document.getElementById("loginBtn"), async () => {
+          try {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+            await loginAndRedirect(username, password);
+          } catch (e) {
+            __demo.toast(e.message || "Đăng nhập thất bại");
+          }
+        }, "Đang đăng nhập...");
+      });
+
+      document.getElementById("password").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("loginBtn").click();
+      });
+    </script>
+  </body>
+</html>

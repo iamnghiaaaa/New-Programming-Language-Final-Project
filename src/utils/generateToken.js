@@ -1,9 +1,19 @@
 import jwt from "jsonwebtoken";
-const generateToken = (user) => {
-return jwt.sign(
-{ id: user._id, role: user.role},
-process.env.JWT_SECRET,
-{ expiresIn: "1d" }
-);
-};
+
+export function generateToken(user) {
+  return jwt.sign(
+    { id: user._id, role: user.role, username: user.username, type: "staff" },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
+export function generateCustomerToken(customer) {
+  return jwt.sign(
+    { id: customer._id, username: customer.username, type: "customer" },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
 export default generateToken;

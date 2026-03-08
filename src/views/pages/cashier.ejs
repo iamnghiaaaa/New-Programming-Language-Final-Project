@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Màn hình Thu ngân", subheading: "Role: <code>Nhân viên</code> hoặc <code>Quản lý</code>. Chọn đơn → thanh toán → đóng bàn.", nav: [], showAuthPill: true, showAccountLink: false }) %>
+
+      <div class="grid">
+        <div class="card col-5">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Đơn đang hoạt động</h2>
+              <div class="hint">Bấm “Mở” để xem chi tiết, sau đó tạo payment.</div>
+            </div>
+            <div class="actions">
+              <button class="secondary" id="reload">Tải lại</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Bàn</th>
+                  <th>Tổng</th>
+                  <th>TT</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="ordersTbody"></tbody>
+            </table>
+          </div>
+          <div id="ordersEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có đơn nào.</div>
+        </div>
+
+        <div class="card col-7">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Chi tiết đơn</h2>
+              <div class="hint">Chọn một đơn ở bên trái để thao tác.</div>
+            </div>
+            <div class="actions">
+              <span class="pill">Order: <code id="currentOrderId">(chưa chọn)</code></span>
+              <button class="secondary" id="copyOrderId">Copy</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+
+          <div class="row">
+            <span class="pill">Tạm tính: <strong id="subtotal">0</strong></span>
+            <span class="pill">Giảm giá: <strong id="discount">0</strong></span>
+            <span class="pill">Tổng: <strong id="total">0</strong></span>
+            <span class="pill">Payment: <strong id="paymentStatus">-</strong></span>
+          </div>
+
+          <div class="spacer"></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Món</th>
+                  <th>SL</th>
+                  <th>Giá</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="itemsTbody"></tbody>
+            </table>
+          </div>
+          <div id="itemsEmpty" class="empty" style="display:none; margin-top: 12px">Đơn chưa có món.</div>
+
+          <div class="spacer"></div>
+          <div class="split">
+            <div class="subpanel">
+              <div class="card-header" style="padding:0">
+                <div class="meta">
+                  <h3>Thanh toán</h3>
+                  <div class="hint">Tạo payment rồi mark <code>SUCCEEDED</code> để cập nhật <code>paymentStatus</code>.</div>
+                </div>
+              </div>
+              <div class="spacer"></div>
+              <div class="row">
+                <input id="payAmount" class="grow" type="number" min="0" placeholder="Số tiền" />
+                <select id="payMethod">
+                  <option value="Tiền mặt">Tiền mặt</option>
+                  <option value="Quẹt thẻ">Quẹt thẻ</option>
+                  <option value="Chuyển tiền qua QR">Chuyển tiền qua QR</option>
+                </select>
+                <button id="createPay">Tạo</button>
+              </div>
+              <div class="spacer"></div>
+              <div class="row">
+                <input id="paymentId" class="grow" placeholder="paymentId (tự điền sau khi tạo)" />
+                <button class="ok" id="markPaid">Xác nhận đã trả</button>
+              </div>
+            </div>
+
+            <div class="subpanel">
+              <div class="card-header" style="padding:0">
+                <div class="meta">
+                  <h3>Đóng bàn</h3>
+                  <div class="hint">Demo cho phép đóng thủ công. Khuyến nghị: chỉ đóng khi <code>PAID</code>.</div>
+                </div>
+              </div>
+              <div class="spacer"></div>
+              <div class="row">
+                <button class="danger" id="closeOrder">Đóng đơn</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      let CURRENT_ORDER_ID = null;
+
+      function money(n) {
+        return (n ?? 0).toLocaleString("vi-VN");
+      }
+
+      async function loadOrders() {
+        const orders = await __demo.api("/api/cashier/orders", { auth: true });
+        const tbody = document.getElementById("ordersTbody");
+        tbody.innerHTML = "";
+        document.getElementById("ordersEmpty").style.display = orders.length ? "none" : "block";
+        for (const o of orders) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${o.tableNumber ?? ""}</strong><div class="muted" style="font-size:12px">${o.status}</div></td>
+            <td>${money(o.total)}đ</td>
+            <td><span class="badge">${o.paymentStatus}</span></td>
+            <td><button class="secondary">Mở</button></td>
+          `;
+          tr.querySelector("button").addEventListener("click", () => selectOrder(o._id));
+          tbody.appendChild(tr);
+        }
+      }
+
+      async function selectOrder(orderId) {
+        CURRENT_ORDER_ID = orderId;
+        document.getElementById("currentOrderId").textContent = orderId;
+        await loadOrderDetails();
+      }
+
+      async function loadOrderDetails() {
+        if (!CURRENT_ORDER_ID) return;
+        const data = await __demo.api(`/api/orders/${CURRENT_ORDER_ID}`, { auth: true });
+        document.getElementById("subtotal").textContent = money(data.order.subtotal);
+        document.getElementById("discount").textContent = money(data.order.discount);
+        document.getElementById("total").textContent = money(data.order.total);
+        document.getElementById("paymentStatus").textContent = data.order.paymentStatus;
+        document.getElementById("payAmount").value = data.order.total;
+
+        const tbody = document.getElementById("itemsTbody");
+        tbody.innerHTML = "";
+        document.getElementById("itemsEmpty").style.display = data.items.length ? "none" : "block";
+        for (const it of data.items) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${it.menuItemName ?? ""}</strong></td>
+            <td>${it.quantity}</td>
+            <td>${money(it.price)}đ</td>
+            <td><span class="badge">${it.status}</span></td>
+          `;
+          tbody.appendChild(tr);
+        }
+      }
+
+      // Front-guard: chỉ cho Nhân viên / Quản lý
+      if (!__demo.requireRole(["Nhân viên", "Quản lý"], { redirectTo: "/" })) {
+        throw new Error("unauthorized");
+      }
+
+      document.getElementById("reload").addEventListener("click", async () => {
+        try {
+          await __demo.withBusy(document.getElementById("reload"), () => loadOrders(), "Đang tải...");
+          __demo.toast("Đã tải lại.");
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      });
+
+      document.getElementById("createPay").addEventListener("click", async () => {
+        await __demo.withBusy(document.getElementById("createPay"), async () => {
+          try {
+            if (!CURRENT_ORDER_ID) return __demo.toast("Chọn order trước.");
+            const amount = Number(document.getElementById("payAmount").value);
+            const method = document.getElementById("payMethod").value;
+            const payment = await __demo.api(`/api/payments/orders/${CURRENT_ORDER_ID}`, {
+              method: "POST",
+              auth: true,
+              body: { amount, method },
+            });
+            document.getElementById("paymentId").value = payment._id;
+            __demo.toast("Đã tạo payment (PENDING).");
+          } catch (e) {
+            __demo.toast(e.message);
+          }
+        }, "Đang tạo...");
+      });
+
+      document.getElementById("markPaid").addEventListener("click", async () => {
+        await __demo.withBusy(document.getElementById("markPaid"), async () => {
+          try {
+            const paymentId = document.getElementById("paymentId").value.trim();
+            if (!paymentId) return __demo.toast("Nhập paymentId.");
+            await __demo.api(`/api/payments/${paymentId}/status`, {
+              method: "PATCH",
+              auth: true,
+              body: { status: "SUCCEEDED" },
+            });
+            __demo.toast("Đã xác nhận thanh toán.");
+            await loadOrderDetails();
+            await loadOrders();
+          } catch (e) {
+            __demo.toast(e.message);
+          }
+        }, "Đang cập nhật...");
+      });
+
+      document.getElementById("closeOrder").addEventListener("click", async () => {
+        await __demo.withBusy(document.getElementById("closeOrder"), async () => {
+          try {
+            if (!CURRENT_ORDER_ID) return __demo.toast("Chọn order trước.");
+            if (!__demo.confirmDanger("Đóng đơn/bàn này?")) return;
+            await __demo.api(`/api/orders/${CURRENT_ORDER_ID}/close`, { method: "POST", auth: true });
+            __demo.toast("Đã đóng đơn.");
+            CURRENT_ORDER_ID = null;
+            document.getElementById("currentOrderId").textContent = "(chưa chọn)";
+            await loadOrders();
+          } catch (e) {
+            __demo.toast(e.message);
+          }
+        }, "Đang đóng...");
+      });
+
+      document.getElementById("copyOrderId").addEventListener("click", async () => {
+        try {
+          if (!CURRENT_ORDER_ID) return;
+          await navigator.clipboard.writeText(CURRENT_ORDER_ID);
+          __demo.toast("Đã copy orderId.");
+        } catch {
+          __demo.toast("Không copy được (trình duyệt chặn).");
+        }
+      });
+
+      if (typeof __demo !== "undefined") __demo.updateAuthPill();
+
+      (async () => {
+        try {
+          await loadOrders();
+          setInterval(() => loadOrders().catch(()=>{}), 4000);
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      })();
+    </script>
+  </body>
+</html>
+

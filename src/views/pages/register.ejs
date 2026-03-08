@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title: "Đăng ký tài khoản khách" }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Đăng ký tài khoản khách", subheading: "Điền form bên dưới. Sau khi đăng ký có thể đăng nhập tại trang Đăng nhập.", nav: [{ href: "/", label: "Trang chủ" }], showAuthPill: true }) %>
+
+      <div class="grid">
+        <div class="card col-6">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Tạo tài khoản khách</h2>
+              <div class="hint">Username và mật khẩu dùng để đăng nhập. Các trường khác tùy chọn.</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <form id="registerForm">
+            <div class="row">
+              <input class="grow" name="username" placeholder="Username *" required autocomplete="username" />
+              <input class="grow" name="password" type="password" placeholder="Mật khẩu *" required minlength="6" autocomplete="new-password" />
+            </div>
+            <div class="spacer"></div>
+            <div class="row">
+              <input class="grow" name="fullName" placeholder="Họ tên" autocomplete="name" />
+              <input class="grow" name="phoneNumber" placeholder="Số điện thoại" type="tel" />
+            </div>
+            <div class="spacer"></div>
+            <div class="row">
+              <input class="grow" name="email" placeholder="Email" type="email" autocomplete="email" />
+            </div>
+            <div class="spacer"></div>
+            <div class="row">
+              <button type="submit" id="registerBtn">Đăng ký</button>
+              <a class="pill" href="/">Đã có tài khoản? Đăng nhập</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      if (typeof __demo !== "undefined") __demo.updateAuthPill();
+
+      document.getElementById("registerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const username = form.username.value.trim();
+        const password = form.password.value;
+        const fullName = form.fullName.value.trim();
+        const phoneNumber = form.phoneNumber.value.trim();
+        const email = form.email.value.trim();
+        await __demo.withBusy(document.getElementById("registerBtn"), async () => {
+          try {
+            await __demo.api("/api/auth/customer/register", {
+              method: "POST",
+              body: { username, password, fullName, phoneNumber, email },
+            });
+            __demo.toast("Đăng ký thành công. Đang chuyển đến đăng nhập...");
+            setTimeout(() => { window.location.href = "/"; }, 1200);
+          } catch (err) {
+            __demo.toast(err.message);
+          }
+        }, "Đang đăng ký...");
+      });
+    </script>
+  </body>
+</html>

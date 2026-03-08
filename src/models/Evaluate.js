@@ -6,9 +6,10 @@ const evaluateSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Order",
       required: true,
+      unique: true,
     },
-    rating: { type: Number, min: 1, max: 5 },
-    evaluateMessage: { type: String },
+    rating: { type: Number, min: 1, max: 5, required: true },
+    evaluateMessage: { type: String, trim: true },
   },
   { timestamps: true }
 );

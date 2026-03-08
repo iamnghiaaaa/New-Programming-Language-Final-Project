@@ -1,0 +1,32 @@
+<div class="topbar">
+  <% const _nav = typeof nav !== "undefined" ? nav : []; %>
+  <% const _subheading = typeof subheading !== "undefined" ? subheading : ""; %>
+  <% const _showAuthPill = typeof showAuthPill !== "undefined" ? showAuthPill : false; %>
+  <% const _showAccountLink = typeof showAccountLink !== "undefined" ? showAccountLink : true; %>
+
+  <div class="brand">
+    <div class="logo"></div>
+    <div>
+      <div class="title"><%= heading %></div>
+      <% if (_subheading) { %>
+        <div class="muted" style="font-size: 13px"><%- _subheading %></div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="row">
+    <% if (Array.isArray(_nav)) { %>
+      <% _nav.forEach((it) => { %>
+        <a class="pill" href="<%= it.href %>"><%= it.label %></a>
+      <% }); %>
+    <% } %>
+    <% if (_showAuthPill) { %>
+      <span id="authPill" class="pill">Trạng thái: <strong>Chưa đăng nhập</strong></span>
+      <% if (_showAccountLink) { %>
+        <a class="pill" href="/account" id="topbarAccountLink" style="display:none">Tài khoản</a>
+      <% } %>
+      <button type="button" class="pill secondary" id="topbarLogoutBtn" style="display:none">Đăng xuất</button>
+    <% } %>
+  </div>
+</div>
+

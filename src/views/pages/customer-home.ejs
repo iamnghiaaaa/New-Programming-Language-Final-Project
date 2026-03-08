@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title: "Trang khách" }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Trang khách", subheading: "Chào mừng. Quét QR tại bàn để gọi món.", nav: [{ href: "/customer", label: "Trang chủ" }], showAuthPill: true }) %>
+
+      <div class="grid">
+        <div class="card col-12">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Chức năng cơ bản</h2>
+              <div class="hint">Tài khoản khách dùng để lưu thông tin. Dùng nút Tài khoản trên thanh trên để xem/sửa hồ sơ.</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row" style="flex-wrap: wrap; gap: 12px">
+            <span class="pill muted">Quét QR tại bàn → gọi món (không cần đăng nhập tại bàn)</span>
+          </div>
+          <div class="spacer"></div>
+          <div class="hint">
+            Khi đến bàn, mở link QR (in trên bàn hoặc quét mã) để xem menu và đặt món. Bạn có thể gọi món mà không cần đăng nhập tại trang đó.
+          </div>
+        </div>
+
+        <div class="card col-12">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Gọi món tại bàn</h2>
+              <div class="hint">Nhập qrToken (lấy từ link QR tại bàn) để mở trang gọi món.</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <input class="grow" id="qrToken" placeholder="qrToken (VD: 9f2a...)" />
+            <button id="goQr">Mở trang gọi món</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      if (!__demo.requireCustomer("/")) throw new Error("redirect");
+      __demo.updateAuthPill();
+
+      document.getElementById("goQr").addEventListener("click", () => {
+        const t = document.getElementById("qrToken").value.trim();
+        if (!t) return __demo.toast("Nhập qrToken trước.");
+        window.location.href = `/qr/${encodeURIComponent(t)}`;
+      });
+      document.getElementById("qrToken").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("goQr").click();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Quản trị", subheading: "Role: <code>Quản lý</code>. Truy cập được cả Admin, Bếp, Thu ngân.", nav: [{ href: "/home", label: "Trang chủ" }, { href: "/kitchen", label: "Bếp" }, { href: "/cashier", label: "Thu ngân" }], showAuthPill: true }) %>
+
+      <!-- Dashboard metrics -->
+      <section class="admin-section">
+        <div class="metrics-row" id="metricsRow">
+          <div class="metric-card"><div class="label">Tài khoản NV</div><div class="value" id="mUsers">-</div><div class="sub" id="mUsersSub">-</div></div>
+          <div class="metric-card"><div class="label">Bàn</div><div class="value" id="mTables">-</div></div>
+          <div class="metric-card"><div class="label">Danh mục</div><div class="value" id="mCategories">-</div></div>
+          <div class="metric-card"><div class="label">Món ăn</div><div class="value" id="mMenuItems">-</div></div>
+          <div class="metric-card highlight-warn"><div class="label">Đơn chờ xử lý</div><div class="value" id="mOrdersPending">-</div></div>
+          <div class="metric-card"><div class="label">Đơn hôm nay</div><div class="value" id="mOrdersToday">-</div><div class="sub" id="mOrdersWeek">-</div></div>
+          <div class="metric-card highlight-ok"><div class="label">Đơn đóng hôm nay</div><div class="value" id="mOrdersClosed">-</div></div>
+        </div>
+      </section>
+
+      <!-- Tài khoản -->
+      <div class="card col-12">
+        <div class="card-header">
+          <div class="meta">
+            <h2>Tài khoản nhân viên</h2>
+            <div class="hint">Danh sách tài khoản đăng nhập nội bộ.</div>
+          </div>
+          <div class="actions">
+            <button id="openCreateStaffBtn">+ Thêm mới</button>
+            <button class="secondary" id="reloadUsers">Tải lại</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <input type="text" id="usersSearch" placeholder="Tìm theo username, họ tên..." />
+          </div>
+          <select id="usersFilterRole">
+            <option value="">Tất cả vai trò</option>
+            <option value="Quản lý">Quản lý</option>
+            <option value="Nhân viên">Nhân viên</option>
+            <option value="Nhà bếp">Nhà bếp</option>
+          </select>
+          <button class="sort-btn" data-sort="username" id="sortUsersUsername">Username A-Z</button>
+          <button class="sort-btn" data-sort="createdAt" id="sortUsersCreated">Mới nhất</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Họ tên</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+                <th class="actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="usersTbody"></tbody>
+          </table>
+        </div>
+        <div id="usersEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có tài khoản nào.</div>
+        <div class="pagination-wrap" id="usersPagination" style="display:none">
+          <span class="pagination-info" id="usersPaginationInfo"></span>
+          <div class="pagination-btns" id="usersPaginationBtns"></div>
+        </div>
+      </div>
+
+      <!-- Tài khoản khách -->
+      <div class="card col-12">
+        <div class="card-header">
+          <div class="meta">
+            <h2>Tài khoản khách</h2>
+            <div class="hint">Danh sách tài khoản khách. Thêm, sửa, xóa từ đây.</div>
+          </div>
+          <div class="actions">
+            <button id="openCreateCustomerBtn">+ Thêm mới</button>
+            <button class="secondary" id="reloadCustomers">Tải lại</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <input type="text" id="customersSearch" placeholder="Tìm theo username, họ tên, SĐT, email..." />
+          </div>
+          <button class="sort-btn" data-sort="username" id="sortCustomersUsername">Username A-Z</button>
+          <button class="sort-btn" data-sort="createdAt" id="sortCustomersCreated">Mới nhất</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Họ tên</th>
+                <th>Số điện thoại</th>
+                <th>Email</th>
+                <th>Ngày tạo</th>
+                <th class="actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="customersTbody"></tbody>
+          </table>
+        </div>
+        <div id="customersEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có tài khoản khách nào.</div>
+        <div class="pagination-wrap" id="customersPagination" style="display:none">
+          <span class="pagination-info" id="customersPaginationInfo"></span>
+          <div class="pagination-btns" id="customersPaginationBtns"></div>
+        </div>
+      </div>
+
+      <!-- Bàn & QR -->
+      <div class="card col-12">
+        <div class="card-header">
+          <div class="meta">
+            <h2>Bàn & QR</h2>
+            <div class="hint">Tạo bàn để sinh link <code>/qr/&lt;qrToken&gt;</code> (mở được trang khách).</div>
+          </div>
+          <div class="actions">
+            <button id="openCreateTableBtn">+ Thêm mới</button>
+            <button class="secondary" id="reloadTables">Tải lại</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <input type="text" id="tablesSearch" placeholder="Tìm theo số bàn, mã QR..." />
+          </div>
+          <select id="tablesFilterStatus">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Bàn trống">Bàn trống</option>
+            <option value="Bàn đặt trước">Bàn đặt trước</option>
+            <option value="Bàn có khách">Bàn có khách</option>
+          </select>
+          <button class="sort-btn" data-sort="tableNumber" id="sortTablesNumber">Số bàn A-Z</button>
+          <button class="sort-btn" data-sort="createdAt" id="sortTablesCreated">Mới nhất</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Bàn</th>
+                <th>Trạng thái</th>
+                <th>QR / Link</th>
+                <th>Ngày tạo</th>
+                <th class="actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tablesTbody"></tbody>
+          </table>
+        </div>
+        <div id="tablesEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có bàn nào.</div>
+        <div class="pagination-wrap" id="tablesPagination" style="display:none">
+          <span class="pagination-info" id="tablesPaginationInfo"></span>
+          <div class="pagination-btns" id="tablesPaginationBtns"></div>
+        </div>
+      </div>
+
+      <!-- Danh mục -->
+      <div class="card col-12">
+        <div class="card-header">
+          <div class="meta">
+            <h2>Danh mục</h2>
+            <div class="hint">Dùng để phân nhóm menu. Có thể bật/tắt nhanh.</div>
+          </div>
+          <div class="actions">
+            <button id="openCreateCategoryBtn">+ Thêm mới</button>
+            <button class="secondary" id="reloadCategories">Tải lại</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <input type="text" id="categoriesSearch" placeholder="Tìm theo tên danh mục..." />
+          </div>
+          <select id="categoriesFilterActive">
+            <option value="">Tất cả</option>
+            <option value="true">Đang bật</option>
+            <option value="false">Đang tắt</option>
+          </select>
+          <button class="sort-btn" data-sort="categoryName" id="sortCategoriesName">Tên A-Z</button>
+          <button class="sort-btn" data-sort="createdAt" id="sortCategoriesCreated">Mới nhất</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tên</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+                <th class="actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="categoriesTbody"></tbody>
+          </table>
+        </div>
+        <div id="categoriesEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có danh mục nào.</div>
+        <div class="pagination-wrap" id="categoriesPagination" style="display:none">
+          <span class="pagination-info" id="categoriesPaginationInfo"></span>
+          <div class="pagination-btns" id="categoriesPaginationBtns"></div>
+        </div>
+      </div>
+
+      <!-- Menu: bảng -->
+      <div class="card col-12">
+        <div class="card-header">
+          <div class="meta">
+            <h2>Món ăn (Menu)</h2>
+            <div class="hint">Danh sách các món thuộc danh mục. "Ẩn/Hiện" để điều khiển khách thấy món.</div>
+          </div>
+          <div class="actions">
+            <button id="openCreateItemBtn">+ Thêm mới</button>
+            <button class="secondary" id="reloadItems">Tải lại</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <input type="text" id="itemsSearch" placeholder="Tìm theo tên món..." />
+          </div>
+          <select id="itemsFilterCategory">
+            <option value="">Tất cả danh mục</option>
+          </select>
+          <select id="itemsFilterAvailable">
+            <option value="">Tất cả trạng thái</option>
+            <option value="true">Đang bán</option>
+            <option value="false">Đang ẩn</option>
+          </select>
+          <button class="sort-btn" data-sort="name" id="sortItemsName">Tên A-Z</button>
+          <button class="sort-btn" data-sort="price" id="sortItemsPrice">Giá</button>
+          <button class="sort-btn" data-sort="createdAt" id="sortItemsCreated">Mới nhất</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:56px">Ảnh</th>
+                <th>Tên</th>
+                <th>Danh mục</th>
+                <th>Giá</th>
+                <th>Trạng thái</th>
+                <th>Thứ tự</th>
+                <th class="actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTbody"></tbody>
+          </table>
+        </div>
+        <div id="itemsEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có món nào.</div>
+        <div class="pagination-wrap" id="itemsPagination" style="display:none">
+          <span class="pagination-info" id="itemsPaginationInfo"></span>
+          <div class="pagination-btns" id="itemsPaginationBtns"></div>
+        </div>
+      </div>
+
+      <!-- Đơn hàng (Orders) -->
+      <div class="card col-12">
+        <div class="card-header">
+          <div class="meta">
+            <h2>Quản lý Đơn hàng</h2>
+            <div class="hint">Toàn bộ đơn hàng trên hệ thống. Trạng thái: OPEN, CONFIRMED, IN_PROGRESS, CLOSED, CANCELLED.</div>
+          </div>
+          <div class="actions">
+            <button class="secondary" id="reloadOrders">Tải lại</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <input type="text" id="ordersSearch" placeholder="Tìm theo ID đơn, bàn..." />
+          </div>
+          <select id="ordersFilterStatus">
+            <option value="">Tất cả trạng thái</option>
+            <option value="OPEN">Mới Mở (OPEN)</option>
+            <option value="CONFIRMED">Đã Xác Nhận</option>
+            <option value="IN_PROGRESS">Đang Xử Lý</option>
+            <option value="CLOSED">Hoàn Thành (CLOSED)</option>
+            <option value="CANCELLED">Đã Hủy</option>
+          </select>
+          <button class="sort-btn" data-sort="totalAmount" id="sortOrdersTotal">Tổng tiền</button>
+          <button class="sort-btn" data-sort="createdAt" id="sortOrdersCreated">Mới nhất</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Bàn</th>
+                <th>Trạng thái</th>
+                <th>Tổng đơn</th>
+                <th>Ngày tạo</th>
+                <th class="actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody"></tbody>
+          </table>
+        </div>
+        <div id="ordersEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có đơn hàng nào.</div>
+        <div class="pagination-wrap" id="ordersPagination" style="display:none">
+          <span class="pagination-info" id="ordersPaginationInfo"></span>
+          <div class="pagination-btns" id="ordersPaginationBtns"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Thêm mới (dùng chung) -->
+    <div class="modal-backdrop" id="createModal">
+      <div class="modal-box">
+        <h3 id="createModalTitle">Thêm mới</h3>
+        <div id="createModalContent" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        <div class="modal-actions">
+          <button id="createModalSave">Tạo</button>
+          <button class="secondary" id="createModalClose">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer chi tiết (dùng chung) -->
+    <div class="drawer-backdrop" id="detailDrawer">
+      <div class="drawer-panel">
+        <h3 id="drawerTitle">Chi tiết</h3>
+        <div id="drawerContent"></div>
+        <div class="modal-actions" style="margin-top: 16px">
+          <button class="secondary" id="drawerClose">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Sửa (dùng chung) -->
+    <div class="drawer-backdrop" id="editDrawer">
+      <div class="drawer-panel">
+        <h3 id="editDrawerTitle">Sửa thông tin</h3>
+        <div id="editDrawerContent" style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;"></div>
+        <div class="modal-actions" style="margin-top: 16px">
+          <button id="editDrawerSave">Lưu</button>
+          <button class="secondary" id="editDrawerClose">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      const PAGE_SIZE = 10;
+      function money(n) {
+        return (n ?? 0).toLocaleString("vi-VN");
+      }
+      function dateStr(d) {
+        if (!d) return "-";
+        const x = new Date(d);
+        return x.toLocaleDateString("vi-VN") + " " + x.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      }
+      function shortId(id) {
+        return id ? String(id).slice(-6) : "-";
+      }
+
+      if (!__demo.requireRole(["Quản lý"], { redirectTo: "/" })) {
+        throw new Error("unauthorized");
+      }
+
+      // ----- Dashboard stats -----
+      async function loadStats() {
+        try {
+          const s = await __demo.api("/api/admin/stats", { auth: true });
+          document.getElementById("mUsers").textContent = s.users.total;
+          document.getElementById("mUsersSub").textContent = "+" + s.users.newToday + " hôm nay";
+          document.getElementById("mTables").textContent = s.tables.total;
+          document.getElementById("mCategories").textContent = s.categories.total;
+          document.getElementById("mMenuItems").textContent = s.menuItems.total;
+          document.getElementById("mOrdersPending").textContent = s.orders.pending;
+          document.getElementById("mOrdersToday").textContent = s.orders.today;
+          document.getElementById("mOrdersWeek").textContent = s.orders.thisWeek + " trong tuần";
+          document.getElementById("mOrdersClosed").textContent = s.orders.closedToday;
+        } catch (e) {
+          __demo.toast(e.message || "Không tải được thống kê");
+        }
+      }
+
+      // ----- Drawer -----
+      const drawer = document.getElementById("detailDrawer");
+      const drawerTitle = document.getElementById("drawerTitle");
+      const drawerContent = document.getElementById("drawerContent");
+      document.getElementById("drawerClose").addEventListener("click", () => drawer.classList.remove("show"));
+      drawer.addEventListener("click", (e) => { if (e.target === drawer) drawer.classList.remove("show"); });
+
+      function openDrawer(title, rows) {
+        drawerTitle.textContent = title;
+        drawerContent.innerHTML = rows.map(r => `
+          <div class="detail-row">
+            <span class="detail-label">${r.label}</span>
+            <span class="detail-value">${r.value}</span>
+          </div>
+        `).join("");
+        drawer.classList.add("show");
+      }
+
+      // ----- Edit Drawer -----
+      const editDrawer = document.getElementById("editDrawer");
+      const editDrawerTitle = document.getElementById("editDrawerTitle");
+      const editDrawerContent = document.getElementById("editDrawerContent");
+      const editDrawerSave = document.getElementById("editDrawerSave");
+      let currentEditSaveFn = null;
+
+      document.getElementById("editDrawerClose").addEventListener("click", () => editDrawer.classList.remove("show"));
+      editDrawer.addEventListener("click", (e) => { if (e.target === editDrawer) editDrawer.classList.remove("show"); });
+
+      function openEditDrawer(title, formHtml, onSave) {
+        editDrawerTitle.textContent = title;
+        editDrawerContent.innerHTML = formHtml;
+        currentEditSaveFn = onSave;
+        editDrawer.classList.add("show");
+      }
+
+      editDrawerSave.addEventListener("click", async () => {
+        if (currentEditSaveFn) {
+           await __demo.withBusy(editDrawerSave, async () => {
+             try {
+               await currentEditSaveFn();
+               editDrawer.classList.remove("show");
+             } catch (e) {
+               __demo.toast(e.message);
+             }
+           }, "Đang lưu...");
+        }
+      });
+
+      // ----- Create Modal -----
+      const createModal = document.getElementById("createModal");
+      const createModalTitle = document.getElementById("createModalTitle");
+      const createModalContent = document.getElementById("createModalContent");
+      const createModalSave = document.getElementById("createModalSave");
+      let currentCreateSaveFn = null;
+
+      document.getElementById("createModalClose").addEventListener("click", () => createModal.classList.remove("show"));
+      createModal.addEventListener("click", (e) => { if (e.target === createModal) createModal.classList.remove("show"); });
+
+      function openCreateModal(title, formHtml, onSave) {
+        createModalTitle.textContent = title;
+        createModalContent.innerHTML = formHtml;
+        currentCreateSaveFn = onSave;
+        createModal.classList.add("show");
+      }
+
+      createModalSave.addEventListener("click", async () => {
+        if (currentCreateSaveFn) {
+           await __demo.withBusy(createModalSave, async () => {
+             try {
+               await currentCreateSaveFn();
+               createModal.classList.remove("show");
+             } catch (e) {
+               __demo.toast(e.message);
+             }
+           }, "Đang lưu...");
+        }
+      });
+
+      // ----- Users -----
+      let usersData = [];
+      let usersSortKey = "createdAt";
+      let usersSortDir = -1;
+      let usersPage = 0;
+
+      async function loadUsers() {
+        try {
+          usersData = await __demo.api("/api/admin/users", { auth: true });
+          renderUsersTable();
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      }
+
+      function filterSortUsers() {
+        let list = [...usersData];
+        const q = document.getElementById("usersSearch").value.trim().toLowerCase();
+        if (q) list = list.filter(u => (u.username || "").toLowerCase().includes(q) || (u.fullName || "").toLowerCase().includes(q));
+        const role = document.getElementById("usersFilterRole").value;
+        if (role) list = list.filter(u => u.role === role);
+        list.sort((a, b) => {
+          let va = a[usersSortKey], vb = b[usersSortKey];
+          if (usersSortKey === "createdAt") { va = new Date(va || 0).getTime(); vb = new Date(vb || 0).getTime(); }
+          else { va = (va || "").toString(); vb = (vb || "").toString(); }
+          return usersSortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+        });
+        return list;
+      }
+
+      function renderUsersTable() {
+        const list = filterSortUsers();
+        const total = list.length;
+        const start = usersPage * PAGE_SIZE;
+        const pageList = list.slice(start, start + PAGE_SIZE);
+        const tbody = document.getElementById("usersTbody");
+        tbody.innerHTML = "";
+        document.getElementById("usersEmpty").style.display = total ? "none" : "block";
+        document.getElementById("usersPagination").style.display = total ? "flex" : "none";
+        for (const u of pageList) {
+          const tr = document.createElement("tr");
+          const statusClass = u.isActive ? "badge ok" : "badge bad";
+          tr.innerHTML = `
+            <td><strong>${u.username || "-"}</strong></td>
+            <td>${u.fullName || "-"}</td>
+            <td><span class="badge">${u.role || "-"}</span></td>
+            <td><span class="${statusClass}">${u.isActive ? "Hoạt động" : "Tắt"}</span></td>
+            <td class="muted">${dateStr(u.createdAt)}</td>
+            <td class="td-actions">
+              <button class="secondary btn-sm" data-act="view">Xem</button>
+              <button class="primary btn-sm" data-act="edit">Sửa</button>
+              <button class="danger btn-sm" data-act="delete">Xóa</button>
+            </td>
+          `;
+          tr.querySelector('[data-act="view"]').addEventListener("click", () => {
+            openDrawer("Chi tiết tài khoản", [
+              { label: "Username", value: u.username },
+              { label: "Họ tên", value: u.fullName },
+              { label: "Vai trò", value: u.role },
+              { label: "Trạng thái", value: u.isActive ? "Hoạt động" : "Tắt" },
+              { label: "Ngày tạo", value: dateStr(u.createdAt) },
+              { label: "ID", value: shortId(u._id) },
+            ]);
+          });
+          tr.querySelector('[data-act="edit"]').addEventListener("click", () => {
+            openEditDrawer("Sửa tài khoản", `
+              <input id="editUserFullName" placeholder="Họ tên" value="${u.fullName || ''}" />
+              <select id="editUserRole">
+                <option value="Quản lý" ${u.role === "Quản lý" ? "selected" : ""}>Quản lý</option>
+                <option value="Nhân viên" ${u.role === "Nhân viên" ? "selected" : ""}>Nhân viên</option>
+                <option value="Nhà bếp" ${u.role === "Nhà bếp" ? "selected" : ""}>Nhà bếp</option>
+              </select>
+              <select id="editUserActive">
+                <option value="true" ${u.isActive ? "selected" : ""}>Hoạt động</option>
+                <option value="false" ${!u.isActive ? "selected" : ""}>Tắt</option>
+              </select>
+            `, async () => {
+              const fullName = document.getElementById("editUserFullName").value.trim();
+              const role = document.getElementById("editUserRole").value;
+              const isActive = document.getElementById("editUserActive").value === "true";
+              await __demo.api(`/api/admin/users/${u._id}`, { method: "PATCH", auth: true, body: { fullName, role, isActive } });
+              __demo.toast("Đã cập nhật tài khoản.");
+              await loadUsers();
+            });
+          });
+          tr.querySelector('[data-act="delete"]').addEventListener("click", async () => {
+            if (!__demo.confirmDanger("Xóa tài khoản nhân viên này? Không thể hoàn tác.")) return;
+            try {
+              await __demo.api(`/api/admin/users/${u._id}`, { method: "DELETE", auth: true });
+              __demo.toast("Đã xóa tài khoản.");
+              await loadUsers();
+              await loadStats();
+            } catch (e) {
+              __demo.toast(e.message);
+            }
+          });
+          tbody.appendChild(tr);
+        }
+        document.getElementById("usersPaginationInfo").textContent = `Hiển thị ${start + 1}-${Math.min(start + PAGE_SIZE, total)} / ${total}`;
+        const btns = document.getElementById("usersPaginationBtns");
+        btns.innerHTML = "";
+        btns.appendChild(createPaginationBtns(usersPage, Math.ceil(total / PAGE_SIZE), (p) => { usersPage = p; renderUsersTable(); }));
+      }
+
+      function createPaginationBtns(current, totalPages, onPage) {
+        const wrap = document.createElement("div");
+        wrap.className = "pagination-btns";
+        const prev = document.createElement("button");
+        prev.className = "secondary";
+        prev.textContent = "Trước";
+        prev.disabled = current <= 0;
+        prev.onclick = () => onPage(current - 1);
+        const next = document.createElement("button");
+        next.className = "secondary";
+        next.textContent = "Sau";
+        next.disabled = current >= totalPages - 1;
+        next.onclick = () => onPage(current + 1);
+        wrap.appendChild(prev);
+        wrap.appendChild(next);
+        return wrap;
+      }
+
+      document.getElementById("usersSearch").addEventListener("input", () => { usersPage = 0; renderUsersTable(); });
+      document.getElementById("usersFilterRole").addEventListener("change", () => { usersPage = 0; renderUsersTable(); });
+      document.getElementById("sortUsersUsername").addEventListener("click", () => { usersSortKey = "username"; usersSortDir = 1; usersPage = 0; renderUsersTable(); setSortActive("sortUsersUsername", "users"); });
+      document.getElementById("sortUsersCreated").addEventListener("click", () => { usersSortKey = "createdAt"; usersSortDir = -1; usersPage = 0; renderUsersTable(); setSortActive("sortUsersCreated", "users"); });
+
+      // ----- Tài khoản khách -----
+      let customersData = [];
+      let customersSortKey = "createdAt";
+      let customersSortDir = -1;
+      let customersPage = 0;
+
+      async function loadCustomers() {
+        try {
+          customersData = await __demo.api("/api/admin/customers", { auth: true });
+          renderCustomersTable();
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      }
+
+      function filterSortCustomers() {
+        let list = [...customersData];
+        const q = document.getElementById("customersSearch").value.trim().toLowerCase();
+        if (q) {
+          list = list.filter(c => {
+            const un = (c.username || "").toLowerCase();
+            const fn = (c.fullName || "").toLowerCase();
+            const ph = (c.phoneNumber || "").toLowerCase();
+            const em = (c.email || "").toLowerCase();
+            return un.includes(q) || fn.includes(q) || ph.includes(q) || em.includes(q);
+          });
+        }
+        list.sort((a, b) => {
+          let va = a[customersSortKey], vb = b[customersSortKey];
+          if (customersSortKey === "createdAt") { va = new Date(va || 0).getTime(); vb = new Date(vb || 0).getTime(); }
+          else { va = (va || "").toString(); vb = (vb || "").toString(); }
+          return customersSortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+        });
+        return list;
+      }
+
+      function renderCustomersTable() {
+        const list = filterSortCustomers();
+        const total = list.length;
+        const start = customersPage * PAGE_SIZE;
+        const pageList = list.slice(start, start + PAGE_SIZE);
+        const tbody = document.getElementById("customersTbody");
+        tbody.innerHTML = "";
+        document.getElementById("customersEmpty").style.display = total ? "none" : "block";
+        document.getElementById("customersPagination").style.display = total ? "flex" : "none";
+        for (const c of pageList) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${c.username || "-"}</strong></td>
+            <td>${c.fullName || "-"}</td>
+            <td class="muted">${c.phoneNumber || "-"}</td>
+            <td class="muted">${c.email || "-"}</td>
+            <td class="muted">${dateStr(c.createdAt)}</td>
+            <td class="td-actions">
+              <button class="secondary btn-sm" data-act="view">Xem</button>
+              <button class="primary btn-sm" data-act="edit">Sửa</button>
+              <button class="danger btn-sm" data-act="delete">Xóa</button>
+            </td>
+          `;
+          tr.querySelector('[data-act="view"]').addEventListener("click", () => {
+            openDrawer("Chi tiết tài khoản khách", [
+              { label: "Username", value: c.username || "-" },
+              { label: "Họ tên", value: c.fullName || "-" },
+              { label: "Số điện thoại", value: c.phoneNumber || "-" },
+              { label: "Email", value: c.email || "-" },
+              { label: "Ngày tạo", value: dateStr(c.createdAt) },
+              { label: "ID", value: shortId(c._id) },
+            ]);
+          });
+          tr.querySelector('[data-act="edit"]').addEventListener("click", () => {
+            openEditDrawer("Sửa tài khoản khách", `
+              <div class="account-field"><label class="account-label">Username</label><span class="pill">${c.username || "-"}</span></div>
+              <div class="account-field">
+                <label class="account-label" for="editCustFullName">Họ tên</label>
+                <input class="grow account-input" id="editCustFullName" placeholder="Họ tên" value="${(c.fullName || "").replace(/"/g, "&quot;")}" />
+              </div>
+              <div class="account-field">
+                <label class="account-label" for="editCustPhone">Số điện thoại</label>
+                <input class="grow account-input" id="editCustPhone" placeholder="Số điện thoại" value="${(c.phoneNumber || "").replace(/"/g, "&quot;")}" />
+              </div>
+              <div class="account-field">
+                <label class="account-label" for="editCustEmail">Email</label>
+                <input class="grow account-input" id="editCustEmail" type="email" placeholder="Email" value="${(c.email || "").replace(/"/g, "&quot;")}" />
+              </div>
+              <div class="account-field">
+                <label class="account-label" for="editCustPassword">Mật khẩu mới (để trống nếu không đổi)</label>
+                <input class="grow account-input" id="editCustPassword" type="password" placeholder="Để trống = giữ nguyên" />
+              </div>
+            `, async () => {
+              const fullName = document.getElementById("editCustFullName").value.trim();
+              const phoneNumber = document.getElementById("editCustPhone").value.trim();
+              const email = document.getElementById("editCustEmail").value.trim();
+              const password = document.getElementById("editCustPassword").value;
+              const body = { fullName, phoneNumber, email };
+              if (password) body.password = password;
+              await __demo.api(`/api/admin/customers/${c._id}`, { method: "PATCH", auth: true, body });
+              __demo.toast("Đã cập nhật tài khoản khách.");
+              await loadCustomers();
+            });
+          });
+          tr.querySelector('[data-act="delete"]').addEventListener("click", async () => {
+            if (!__demo.confirmDanger("Xóa tài khoản khách này?")) return;
+            try {
+              await __demo.api(`/api/admin/customers/${c._id}`, { method: "DELETE", auth: true });
+              __demo.toast("Đã xóa tài khoản khách.");
+              await loadCustomers();
+            } catch (e) { __demo.toast(e.message); }
+          });
+          tbody.appendChild(tr);
+        }
+        document.getElementById("customersPaginationInfo").textContent = `Hiển thị ${start + 1}-${Math.min(start + PAGE_SIZE, total)} / ${total}`;
+        const btns = document.getElementById("customersPaginationBtns");
+        btns.innerHTML = "";
+        btns.appendChild(createPaginationBtns(customersPage, Math.ceil(total / PAGE_SIZE), (p) => { customersPage = p; renderCustomersTable(); }));
+      }
+
+      document.getElementById("customersSearch").addEventListener("input", () => { customersPage = 0; renderCustomersTable(); });
+      document.getElementById("sortCustomersUsername").addEventListener("click", () => { customersSortKey = "username"; customersSortDir = 1; customersPage = 0; renderCustomersTable(); setSortActive("sortCustomersUsername", "customers"); });
+      document.getElementById("sortCustomersCreated").addEventListener("click", () => { customersSortKey = "createdAt"; customersSortDir = -1; customersPage = 0; renderCustomersTable(); setSortActive("sortCustomersCreated", "customers"); });
+      document.getElementById("reloadCustomers").addEventListener("click", () => __demo.withBusy(document.getElementById("reloadCustomers"), () => loadCustomers(), "Đang tải...").catch((e) => __demo.toast(e.message)));
+
+      // ----- Tables -----
+      let tablesData = [];
+      let tablesSortKey = "tableNumber";
+      let tablesSortDir = 1;
+      let tablesPage = 0;
+
+      async function loadTables() {
+        try {
+          tablesData = await __demo.api("/api/tables", { auth: true });
+          renderTablesTable();
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      }
+
+      function filterSortTables() {
+        let list = [...tablesData];
+        const q = document.getElementById("tablesSearch").value.trim().toLowerCase();
+        if (q) list = list.filter(t => (t.tableNumber || "").toLowerCase().includes(q) || (t.qrToken || "").toLowerCase().includes(q));
+        const st = document.getElementById("tablesFilterStatus").value;
+        if (st) list = list.filter(t => t.status === st);
+        list.sort((a, b) => {
+          let va = a[tablesSortKey], vb = b[tablesSortKey];
+          if (tablesSortKey === "createdAt") { va = new Date(va || 0).getTime(); vb = new Date(vb || 0).getTime(); }
+          else { va = (va || "").toString(); vb = (vb || "").toString(); }
+          return tablesSortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+        });
+        return list;
+      }
+
+      function statusBadgeClass(s) {
+        if (s === "Bàn trống") return "badge ok";
+        if (s === "Bàn có khách") return "badge warn";
+        return "badge";
+      }
+
+      function renderTablesTable() {
+        const list = filterSortTables();
+        const total = list.length;
+        const start = tablesPage * PAGE_SIZE;
+        const pageList = list.slice(start, start + PAGE_SIZE);
+        const tbody = document.getElementById("tablesTbody");
+        tbody.innerHTML = "";
+        document.getElementById("tablesEmpty").style.display = total ? "none" : "block";
+        document.getElementById("tablesPagination").style.display = total ? "flex" : "none";
+        for (const t of pageList) {
+          const qrPath = t.qrToken ? `/qr/${encodeURIComponent(t.qrToken)}` : "";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${t.tableNumber}</strong></td>
+            <td><span class="${statusBadgeClass(t.status)}">${t.status || "-"}</span></td>
+            <td>${qrPath ? `<a class="pill" href="${qrPath}" target="_blank">${qrPath}</a>` : `<span class="muted">(chưa có)</span>`}</td>
+            <td class="muted">${dateStr(t.createdAt)}</td>
+            <td class="td-actions">
+              <button class="secondary btn-sm" data-act="view">Xem</button>
+              <button class="primary btn-sm" data-act="edit">Sửa</button>
+              <button class="danger btn-sm" data-act="delete">Xóa</button>
+              <select data-act="status" data-id="${t._id}" style="min-width:100px; padding:6px 8px; font-size:12px">
+                <option value="Bàn trống" ${t.status === "Bàn trống" ? "selected" : ""}>Bàn trống</option>
+                <option value="Bàn đặt trước" ${t.status === "Bàn đặt trước" ? "selected" : ""}>Đặt trước</option>
+                <option value="Bàn có khách" ${t.status === "Bàn có khách" ? "selected" : ""}>Có khách</option>
+              </select>
+            </td>
+          `;
+          tr.querySelector('[data-act="view"]').addEventListener("click", () => {
+            openDrawer("Chi tiết bàn", [
+              { label: "Số bàn", value: t.tableNumber },
+              { label: "Trạng thái", value: t.status },
+              { label: "QR Token", value: t.qrToken || "-" },
+              { label: "Link QR", value: qrPath ? window.location.origin + qrPath : "-" },
+              { label: "Ngày tạo", value: dateStr(t.createdAt) },
+              { label: "ID", value: shortId(t._id) },
+            ]);
+          });
+          tr.querySelector('[data-act="edit"]').addEventListener("click", () => {
+            openEditDrawer("Sửa bàn", `
+              <input id="editTableNumber" placeholder="Số bàn" value="${t.tableNumber || ''}" />
+            `, async () => {
+              const tableNumber = document.getElementById("editTableNumber").value.trim();
+              await __demo.api(`/api/tables/${t._id}`, { method: "PATCH", auth: true, body: { tableNumber } });
+              __demo.toast("Đã cập nhật bàn.");
+              await loadTables();
+            });
+          });
+          tr.querySelector('[data-act="status"]').addEventListener("change", async (e) => {
+            const newStatus = e.target.value;
+            try {
+              await __demo.api(`/api/tables/${t._id}/status`, { method: "PATCH", auth: true, body: { status: newStatus } });
+              __demo.toast("Đã cập nhật trạng thái bàn.");
+              await loadTables();
+              await loadStats();
+            } catch (err) {
+              __demo.toast(err.message);
+            }
+          });
+          tr.querySelector('[data-act="delete"]').addEventListener("click", async () => {
+            if (!__demo.confirmDanger("Xóa bàn này? Link QR sẽ không còn dùng được.")) return;
+            try {
+              await __demo.api(`/api/tables/${t._id}`, { method: "DELETE", auth: true });
+              __demo.toast("Đã xóa bàn.");
+              await loadTables();
+              await loadStats();
+            } catch (err) {
+              __demo.toast(err.message);
+            }
+          });
+          tbody.appendChild(tr);
+        }
+        document.getElementById("tablesPaginationInfo").textContent = `Hiển thị ${start + 1}-${Math.min(start + PAGE_SIZE, total)} / ${total}`;
+        const btns = document.getElementById("tablesPaginationBtns");
+        btns.innerHTML = "";
+        btns.appendChild(createPaginationBtns(tablesPage, Math.ceil(total / PAGE_SIZE), (p) => { tablesPage = p; renderTablesTable(); }));
+      }
+
+      document.getElementById("tablesSearch").addEventListener("input", () => { tablesPage = 0; renderTablesTable(); });
+      document.getElementById("tablesFilterStatus").addEventListener("change", () => { tablesPage = 0; renderTablesTable(); });
+      document.getElementById("sortTablesNumber").addEventListener("click", () => { tablesSortKey = "tableNumber"; tablesSortDir = 1; tablesPage = 0; renderTablesTable(); setSortActive("sortTablesNumber", "tables"); });
+      document.getElementById("sortTablesCreated").addEventListener("click", () => { tablesSortKey = "createdAt"; tablesSortDir = -1; tablesPage = 0; renderTablesTable(); setSortActive("sortTablesCreated", "tables"); });
+
+      // ----- Categories -----
+      let categoriesData = [];
+      let categoriesSortKey = "categoryName";
+      let categoriesSortDir = 1;
+      let categoriesPage = 0;
+
+      async function loadCategories() {
+        try {
+          categoriesData = await __demo.api("/api/categories", { auth: true });
+          renderCategoriesTable();
+          refillItemCategorySelect();
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      }
+
+      function filterSortCategories() {
+        let list = [...categoriesData];
+        const q = document.getElementById("categoriesSearch").value.trim().toLowerCase();
+        if (q) list = list.filter(c => (c.categoryName || "").toLowerCase().includes(q));
+        const act = document.getElementById("categoriesFilterActive").value;
+        if (act === "true") list = list.filter(c => c.isActive === true);
+        if (act === "false") list = list.filter(c => c.isActive === false);
+        list.sort((a, b) => {
+          let va = a[categoriesSortKey], vb = b[categoriesSortKey];
+          if (categoriesSortKey === "createdAt") { va = new Date(va || 0).getTime(); vb = new Date(vb || 0).getTime(); }
+          else { va = (va || "").toString(); vb = (vb || "").toString(); }
+          return categoriesSortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+        });
+        return list;
+      }
+
+      function renderCategoriesTable() {
+        const list = filterSortCategories();
+        const total = list.length;
+        const start = categoriesPage * PAGE_SIZE;
+        const pageList = list.slice(start, start + PAGE_SIZE);
+        const tbody = document.getElementById("categoriesTbody");
+        tbody.innerHTML = "";
+        document.getElementById("categoriesEmpty").style.display = total ? "none" : "block";
+        document.getElementById("categoriesPagination").style.display = total ? "flex" : "none";
+        for (const c of pageList) {
+          const tr = document.createElement("tr");
+          const statusClass = c.isActive ? "badge ok" : "badge bad";
+          tr.innerHTML = `
+            <td><strong>${c.categoryName}</strong></td>
+            <td><span class="${statusClass}">${c.isActive ? "Đang bật" : "Đang tắt"}</span></td>
+            <td class="muted">${dateStr(c.createdAt)}</td>
+            <td class="td-actions">
+              <button class="secondary btn-sm" data-act="view">Xem</button>
+              <button class="primary btn-sm" data-act="edit">Sửa</button>
+              <button class="secondary btn-sm" data-act="toggle">${c.isActive ? "Tắt" : "Bật"}</button>
+              <button class="danger btn-sm" data-act="delete">Xóa</button>
+            </td>
+          `;
+          tr.querySelector('[data-act="view"]').addEventListener("click", () => {
+            openDrawer("Chi tiết danh mục", [
+              { label: "Tên", value: c.categoryName },
+              { label: "Trạng thái", value: c.isActive ? "Đang bật" : "Đang tắt" },
+              { label: "Ngày tạo", value: dateStr(c.createdAt) },
+              { label: "ID", value: shortId(c._id) },
+            ]);
+          });
+          tr.querySelector('[data-act="edit"]').addEventListener("click", () => {
+            openEditDrawer("Sửa danh mục", `
+              <input id="editCategoryName" placeholder="Tên danh mục" value="${c.categoryName || ''}" />
+            `, async () => {
+              const categoryName = document.getElementById("editCategoryName").value.trim();
+              await __demo.api(`/api/categories/${c._id}`, { method: "PATCH", auth: true, body: { categoryName } });
+              __demo.toast("Đã cập nhật danh mục.");
+              await loadCategories();
+              await loadItems();
+            });
+          });
+          tr.querySelector('[data-act="toggle"]').addEventListener("click", async () => {
+            try {
+              await __demo.api(`/api/categories/${c._id}`, { method: "PATCH", auth: true, body: { isActive: !c.isActive } });
+              __demo.toast("Đã cập nhật danh mục.");
+              await loadCategories();
+              await loadItems();
+            } catch (e) { __demo.toast(e.message); }
+          });
+          tr.querySelector('[data-act="delete"]').addEventListener("click", async () => {
+            if (!__demo.confirmDanger("Xóa danh mục này?")) return;
+            try {
+              await __demo.api(`/api/categories/${c._id}`, { method: "DELETE", auth: true });
+              __demo.toast("Đã xóa danh mục.");
+              await loadCategories();
+              await loadItems();
+            } catch (e) { __demo.toast(e.message); }
+          });
+          tbody.appendChild(tr);
+        }
+        document.getElementById("categoriesPaginationInfo").textContent = `Hiển thị ${start + 1}-${Math.min(start + PAGE_SIZE, total)} / ${total}`;
+        const btns = document.getElementById("categoriesPaginationBtns");
+        btns.innerHTML = "";
+        btns.appendChild(createPaginationBtns(categoriesPage, Math.ceil(total / PAGE_SIZE), (p) => { categoriesPage = p; renderCategoriesTable(); }));
+      }
+
+      document.getElementById("categoriesSearch").addEventListener("input", () => { categoriesPage = 0; renderCategoriesTable(); });
+      document.getElementById("categoriesFilterActive").addEventListener("change", () => { categoriesPage = 0; renderCategoriesTable(); });
+      document.getElementById("sortCategoriesName").addEventListener("click", () => { categoriesSortKey = "categoryName"; categoriesSortDir = 1; categoriesPage = 0; renderCategoriesTable(); setSortActive("sortCategoriesName", "categories"); });
+      document.getElementById("sortCategoriesCreated").addEventListener("click", () => { categoriesSortKey = "createdAt"; categoriesSortDir = -1; categoriesPage = 0; renderCategoriesTable(); setSortActive("sortCategoriesCreated", "categories"); });
+
+      // ----- Menu items -----
+      let itemsData = [];
+      let itemsSortKey = "name";
+      let itemsSortDir = 1;
+      let itemsPage = 0;
+
+      async function loadItems() {
+        try {
+          itemsData = await __demo.api("/api/menu/items", { auth: true });
+          refillItemsFilterCategory();
+          renderItemsTable();
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      }
+
+      function refillItemCategorySelect() {
+        const sel = document.getElementById("itemCategory");
+        const active = categoriesData.filter(c => c.isActive);
+        sel.innerHTML = "";
+        for (const c of active) {
+          const opt = document.createElement("option");
+          opt.value = c._id;
+          opt.textContent = c.categoryName;
+          sel.appendChild(opt);
+        }
+      }
+
+      function refillItemsFilterCategory() {
+        const sel = document.getElementById("itemsFilterCategory");
+        const ids = [...new Set(itemsData.map(i => i.category?._id || i.category).filter(Boolean))];
+        const labels = {};
+        itemsData.forEach(i => { if (i.category) labels[i.category._id] = i.category.categoryName; });
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Tất cả danh mục</option>';
+        ids.forEach(id => {
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = labels[id] || id;
+          sel.appendChild(opt);
+        });
+        if (prev) sel.value = prev;
+      }
+
+      function filterSortItems() {
+        let list = [...itemsData];
+        const q = document.getElementById("itemsSearch").value.trim().toLowerCase();
+        if (q) list = list.filter(i => (i.name || "").toLowerCase().includes(q));
+        const cat = document.getElementById("itemsFilterCategory").value;
+        if (cat) list = list.filter(i => (i.category?._id || i.category) === cat);
+        const av = document.getElementById("itemsFilterAvailable").value;
+        if (av === "true") list = list.filter(i => i.isAvailable === true);
+        if (av === "false") list = list.filter(i => i.isAvailable === false);
+        list.sort((a, b) => {
+          let va = a[itemsSortKey], vb = b[itemsSortKey];
+          if (itemsSortKey === "createdAt") { va = new Date(va || 0).getTime(); vb = new Date(vb || 0).getTime(); }
+          else if (itemsSortKey === "price") { va = Number(va) || 0; vb = Number(vb) || 0; }
+          else { va = (va || "").toString(); vb = (vb || "").toString(); }
+          return itemsSortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+        });
+        return list;
+      }
+
+      function renderItemsTable() {
+        const list = filterSortItems();
+        const total = list.length;
+        const start = itemsPage * PAGE_SIZE;
+        const pageList = list.slice(start, start + PAGE_SIZE);
+        const tbody = document.getElementById("itemsTbody");
+        tbody.innerHTML = "";
+        document.getElementById("itemsEmpty").style.display = total ? "none" : "block";
+        document.getElementById("itemsPagination").style.display = total ? "flex" : "none";
+        for (const it of pageList) {
+          const tr = document.createElement("tr");
+          const statusClass = it.isAvailable ? "badge ok" : "badge bad";
+          const thumbHtml = it.imageUrl
+            ? `<img src="${it.imageUrl.replace(/"/g, "&quot;")}" alt="" class="td-item-thumb" onerror="this.onerror=null;this.className='td-item-thumb-placeholder';this.alt='';this.textContent='🍽';" />`
+            : `<div class="td-item-thumb-placeholder">🍽</div>`;
+          const imgDetail = it.imageUrl ? `<img src="${it.imageUrl.replace(/"/g, "&quot;")}" alt="${(it.name||"").replace(/"/g, "&quot;")}" class="detail-img" onerror="this.style.display='none'" /><br/><a href="${it.imageUrl.replace(/"/g, "&quot;")}" target="_blank">Mở ảnh</a>` : "-";
+          tr.innerHTML = `
+            <td>${thumbHtml}</td>
+            <td><strong>${it.name}</strong></td>
+            <td class="muted">${it.category?.categoryName ?? ""}</td>
+            <td>${money(it.price)}đ</td>
+            <td><span class="${statusClass}">${it.isAvailable ? "Đang bán" : "Ẩn"}</span></td>
+            <td>${it.sortOrder ?? 0}</td>
+            <td class="td-actions">
+              <button class="secondary btn-sm" data-act="view">Xem</button>
+              <button class="primary btn-sm" data-act="edit">Sửa</button>
+              <button class="secondary btn-sm" data-act="toggle">${it.isAvailable ? "Ẩn" : "Hiện"}</button>
+              <button class="danger btn-sm" data-act="delete">Xóa</button>
+            </td>
+          `;
+          tr.querySelector('[data-act="view"]').addEventListener("click", () => {
+            openDrawer("Chi tiết món", [
+              { label: "Ảnh", value: imgDetail },
+              { label: "Tên", value: it.name },
+              { label: "Danh mục", value: it.category?.categoryName ?? "-" },
+              { label: "Giá", value: money(it.price) + "đ" },
+              { label: "Trạng thái", value: it.isAvailable ? "Đang bán" : "Ẩn" },
+              { label: "Thứ tự", value: it.sortOrder ?? 0 },
+              { label: "Ngày tạo", value: dateStr(it.createdAt) },
+              { label: "ID", value: shortId(it._id) },
+            ]);
+          });
+          tr.querySelector('[data-act="edit"]').addEventListener("click", () => {
+            const catOpts = categoriesData.map(cy => `<option value="${cy._id}" ${it.category && (it.category._id === cy._id || it.category === cy._id) ? "selected" : ""}>${cy.categoryName}</option>`).join("");
+            const isAvailStr = `
+              <select id="editItemAvailable">
+                <option value="true" ${it.isAvailable ? "selected" : ""}>Đang bán</option>
+                <option value="false" ${!it.isAvailable ? "selected" : ""}>Ẩn</option>
+              </select>
+            `;
+            openEditDrawer("Sửa món", `
+              <input id="editItemName" placeholder="Tên món" value="${it.name || ''}" />
+              <input type="number" min="0" id="editItemPrice" placeholder="Giá" value="${it.price || 0}" />
+              <select id="editItemCategory">${catOpts}</select>
+              <input id="editItemImageUrl" placeholder="Image URL" value="${it.imageUrl || ''}" />
+              <input type="number" id="editItemSort" placeholder="Thứ tự" value="${it.sortOrder || 0}" />
+              ${isAvailStr}
+            `, async () => {
+              const name = document.getElementById("editItemName").value.trim();
+              const price = Number(document.getElementById("editItemPrice").value);
+              const category = document.getElementById("editItemCategory").value;
+              const imageUrl = document.getElementById("editItemImageUrl").value.trim();
+              const sortOrder = Number(document.getElementById("editItemSort").value);
+              const isAvailable = document.getElementById("editItemAvailable").value === "true";
+              await __demo.api(`/api/menu/items/${it._id}`, { method: "PATCH", auth: true, body: { name, price, category, imageUrl, sortOrder, isAvailable } });
+              __demo.toast("Đã cập nhật món.");
+              await loadItems();
+            });
+          });
+          tr.querySelector('[data-act="toggle"]').addEventListener("click", async () => {
+            try {
+              await __demo.api(`/api/menu/items/${it._id}`, { method: "PATCH", auth: true, body: { isAvailable: !it.isAvailable } });
+              __demo.toast("Đã cập nhật món.");
+              await loadItems();
+            } catch (e) { __demo.toast(e.message); }
+          });
+          tr.querySelector('[data-act="delete"]').addEventListener("click", async () => {
+            if (!__demo.confirmDanger("Xóa món này?")) return;
+            try {
+              await __demo.api(`/api/menu/items/${it._id}`, { method: "DELETE", auth: true });
+              __demo.toast("Đã xóa món.");
+              await loadItems();
+            } catch (e) { __demo.toast(e.message); }
+          });
+          tbody.appendChild(tr);
+        }
+        document.getElementById("itemsPaginationInfo").textContent = `Hiển thị ${start + 1}-${Math.min(start + PAGE_SIZE, total)} / ${total}`;
+        const btns = document.getElementById("itemsPaginationBtns");
+        btns.innerHTML = "";
+        btns.appendChild(createPaginationBtns(itemsPage, Math.ceil(total / PAGE_SIZE), (p) => { itemsPage = p; renderItemsTable(); }));
+      }
+
+      document.getElementById("itemsSearch").addEventListener("input", () => { itemsPage = 0; renderItemsTable(); });
+      document.getElementById("itemsFilterCategory").addEventListener("change", () => { itemsPage = 0; renderItemsTable(); });
+      document.getElementById("itemsFilterAvailable").addEventListener("change", () => { itemsPage = 0; renderItemsTable(); });
+      document.getElementById("sortItemsName").addEventListener("click", () => { itemsSortKey = "name"; itemsSortDir = 1; itemsPage = 0; renderItemsTable(); setSortActive("sortItemsName", "items"); });
+      document.getElementById("sortItemsPrice").addEventListener("click", () => { itemsSortKey = "price"; itemsSortDir = 1; itemsPage = 0; renderItemsTable(); setSortActive("sortItemsPrice", "items"); });
+      document.getElementById("sortItemsCreated").addEventListener("click", () => { itemsSortKey = "createdAt"; itemsSortDir = -1; itemsPage = 0; renderItemsTable(); setSortActive("sortItemsCreated", "items"); });
+
+      function setSortActive(activeId, group) {
+        const prefix = "sort" + group.charAt(0).toUpperCase() + group.slice(1);
+        document.querySelectorAll(`[id^="${prefix}"]`).forEach(b => b.classList.remove("active"));
+        const el = document.getElementById(activeId);
+        if (el) el.classList.add("active");
+      }
+
+      // ----- Orders -----
+      let ordersData = [];
+      let ordersSortKey = "createdAt";
+      let ordersSortDir = -1;
+      let ordersPage = 0;
+
+      const orderStatusMap = {
+        OPEN: { vn: "Mới Mở", cls: "badge ok" },
+        CONFIRMED: { vn: "Đã Xác Nhận", cls: "badge ok" },
+        IN_PROGRESS: { vn: "Đang Xử Lý", cls: "badge warn" },
+        CLOSED: { vn: "Hoàn Thành", cls: "badge bg-ok" },
+        CANCELLED: { vn: "Đã Hủy", cls: "badge bad" }
+      };
+
+      async function loadOrders() {
+        try {
+          ordersData = await __demo.api("/api/admin/orders", { auth: true });
+          renderOrdersTable();
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      }
+
+      function filterSortOrders() {
+        let list = [...ordersData];
+        const q = document.getElementById("ordersSearch").value.trim().toLowerCase();
+        if (q) list = list.filter(o => (o._id || "").toLowerCase().includes(q) || (o.table?.tableNumber || "").toLowerCase().includes(q));
+        const st = document.getElementById("ordersFilterStatus").value;
+        if (st) list = list.filter(o => o.status === st);
+        list.sort((a, b) => {
+          let va = a[ordersSortKey], vb = b[ordersSortKey];
+          if (ordersSortKey === "createdAt") { va = new Date(va || 0).getTime(); vb = new Date(vb || 0).getTime(); }
+          else { va = Number(va || 0); vb = Number(vb || 0); }
+          return ordersSortDir * (va < vb ? -1 : va > vb ? 1 : 0);
+        });
+        return list;
+      }
+
+      function renderOrdersTable() {
+        const list = filterSortOrders();
+        const total = list.length;
+        const tbody = document.getElementById("ordersTbody");
+        tbody.innerHTML = "";
+        document.getElementById("ordersEmpty").style.display = total === 0 ? "block" : "none";
+        document.getElementById("ordersPagination").style.display = total > PAGE_SIZE ? "flex" : "none";
+        if (total === 0) return;
+
+        const maxPage = Math.ceil(total / PAGE_SIZE) - 1;
+        if (ordersPage > maxPage) ordersPage = Math.max(0, maxPage);
+        const start = ordersPage * PAGE_SIZE;
+        const pageList = list.slice(start, start + PAGE_SIZE);
+
+        for (const it of pageList) {
+          const stInfo = orderStatusMap[it.status] || { vn: it.status, cls: "badge" };
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><code>${shortId(it._id)}</code></td>
+            <td><strong>${it.table?.tableNumber || "-"}</strong></td>
+            <td><span class="${stInfo.cls}">${stInfo.vn}</span></td>
+            <td><strong>${money(it.totalAmount)}đ</strong></td>
+            <td>${dateStr(it.createdAt)}</td>
+            <td class="td-actions">
+              <button class="secondary btn-sm" data-act="view">Chi tiết</button>
+              <button class="primary btn-sm" data-act="status">Đổi TT</button>
+            </td>
+          `;
+          tr.querySelector('[data-act="view"]').addEventListener("click", () => {
+            openDrawer("Chi tiết đơn hàng", [
+              { label: "Mã đơn", value: it._id },
+              { label: "Bàn", value: it.table?.tableNumber || "-" },
+              { label: "Tổng tiền", value: money(it.totalAmount) + "đ" },
+              { label: "Ghi chú", value: it.note || "-" },
+              { label: "Trạng thái", value: stInfo.vn },
+              { label: "Thời gian tạo", value: dateStr(it.createdAt) },
+              { label: "Cập nhật lần cuối", value: dateStr(it.updatedAt) },
+              { label: "Nhân viên mở đơn", value: it.openedBy ? "Yes" : "No" }
+            ]);
+          });
+          tr.querySelector('[data-act="status"]').addEventListener("click", () => {
+            const opts = ["OPEN", "CONFIRMED", "IN_PROGRESS", "CLOSED", "CANCELLED"]
+              .map(s => `<option value="${s}" ${it.status === s ? "selected" : ""}>${orderStatusMap[s].vn}</option>`).join("");
+            openEditDrawer("Đổi trạng thái Đơn", `
+              <select id="editOrderStatus" style="width:100%;">
+                ${opts}
+              </select>
+            `, async () => {
+              const status = document.getElementById("editOrderStatus").value;
+              await __demo.api(`/api/admin/orders/${it._id}`, { method: "PATCH", auth: true, body: { status } });
+              __demo.toast("Đã cập nhật trạng thái đơn.");
+              await loadOrders();
+              await loadStats();
+            });
+          });
+          tbody.appendChild(tr);
+        }
+        document.getElementById("ordersPaginationInfo").textContent = `Hiển thị ${start + 1}-${Math.min(start + PAGE_SIZE, total)} / ${total}`;
+        const btns = document.getElementById("ordersPaginationBtns");
+        btns.innerHTML = "";
+        btns.appendChild(createPaginationBtns(ordersPage, Math.ceil(total / PAGE_SIZE), (p) => { ordersPage = p; renderOrdersTable(); }));
+      }
+
+      document.getElementById("ordersSearch").addEventListener("input", () => { ordersPage = 0; renderOrdersTable(); });
+      document.getElementById("ordersFilterStatus").addEventListener("change", () => { ordersPage = 0; renderOrdersTable(); });
+      document.getElementById("sortOrdersTotal").addEventListener("click", () => { ordersSortKey = "totalAmount"; ordersSortDir = -1; ordersPage = 0; renderOrdersTable(); setSortActive("sortOrdersTotal", "orders"); });
+      document.getElementById("sortOrdersCreated").addEventListener("click", () => { ordersSortKey = "createdAt"; ordersSortDir = -1; ordersPage = 0; renderOrdersTable(); setSortActive("sortOrdersCreated", "orders"); });
+      document.getElementById("reloadOrders").addEventListener("click", () => __demo.withBusy(document.getElementById("reloadOrders"), () => loadOrders(), "Đang tải...").catch((e) => __demo.toast(e.message)));
+
+      // ----- Create handlers -----
+      document.getElementById("openCreateStaffBtn").addEventListener("click", () => {
+        openCreateModal("Tạo tài khoản nhân viên", `
+          <input class="grow" id="newStaffUsername" placeholder="Username bắt buộc" />
+          <input type="password" class="grow" id="newStaffPassword" placeholder="Mật khẩu" />
+          <input class="grow" id="newStaffFullName" placeholder="Họ tên" />
+          <select id="newStaffRole" style="width: 100%;">
+            <option value="Quản lý">Quản lý</option>
+            <option value="Nhân viên">Nhân viên</option>
+            <option value="Nhà bếp">Nhà bếp</option>
+          </select>
+        `, async () => {
+          const username = document.getElementById("newStaffUsername").value.trim();
+          const password = document.getElementById("newStaffPassword").value;
+          const fullName = document.getElementById("newStaffFullName").value.trim();
+          const role = document.getElementById("newStaffRole").value;
+          if (!username || !password) throw new Error("Nhập username và mật khẩu.");
+          await __demo.api("/api/auth/staff/register", { method: "POST", auth: true, body: { username, password, fullName, role } });
+          __demo.toast("Đã tạo tài khoản nhân viên.");
+          await loadUsers();
+          await loadStats();
+        });
+      });
+
+      document.getElementById("openCreateCustomerBtn").addEventListener("click", () => {
+        openCreateModal("Tạo tài khoản khách", `
+          <input class="grow" id="newCustUsername" placeholder="Username *" />
+          <input type="password" class="grow" id="newCustPassword" placeholder="Mật khẩu *" />
+          <input class="grow" id="newCustFullName" placeholder="Họ tên" />
+          <input class="grow" id="newCustPhone" placeholder="Số điện thoại" />
+          <input class="grow" id="newCustEmail" type="email" placeholder="Email" />
+        `, async () => {
+          const username = document.getElementById("newCustUsername").value.trim();
+          const password = document.getElementById("newCustPassword").value;
+          const fullName = document.getElementById("newCustFullName").value.trim();
+          const phoneNumber = document.getElementById("newCustPhone").value.trim();
+          const email = document.getElementById("newCustEmail").value.trim();
+          if (!username || !password) throw new Error("Nhập username và mật khẩu.");
+          await __demo.api("/api/admin/customers", { method: "POST", auth: true, body: { username, password, fullName, phoneNumber, email } });
+          __demo.toast("Đã tạo tài khoản khách.");
+          await loadCustomers();
+        });
+      });
+
+      document.getElementById("openCreateTableBtn").addEventListener("click", () => {
+        openCreateModal("Tạo bàn", `
+          <input class="grow" id="newTableNumber" placeholder="Nhập số bàn (VD: B01)" />
+        `, async () => {
+          const tableNumber = document.getElementById("newTableNumber").value.trim();
+          if (!tableNumber) throw new Error("Chưa nhập số bàn");
+          await __demo.api("/api/tables", { method: "POST", auth: true, body: { tableNumber } });
+          __demo.toast("Đã tạo bàn.");
+          await loadTables();
+          await loadStats();
+        });
+      });
+
+      document.getElementById("openCreateCategoryBtn").addEventListener("click", () => {
+        openCreateModal("Thêm Danh mục", `
+          <input class="grow" id="newCategoryName" placeholder="Tên danh mục mới" />
+        `, async () => {
+          const categoryName = document.getElementById("newCategoryName").value.trim();
+          if (!categoryName) throw new Error("Chưa nhập tên danh mục");
+          await __demo.api("/api/categories", { method: "POST", auth: true, body: { categoryName, isActive: true } });
+          __demo.toast("Đã thêm danh mục.");
+          await loadCategories();
+          await loadStats();
+        });
+      });
+
+      document.getElementById("openCreateItemBtn").addEventListener("click", () => {
+        const catOpts = categoriesData.map(cy => `<option value="${cy._id}">${cy.categoryName}</option>`).join("");
+        openCreateModal("Thêm Món ăn", `
+          <input class="grow" id="newItemName" placeholder="Tên món" />
+          <input type="number" min="0" id="newItemPrice" placeholder="Giá (VND)" />
+          <select id="newItemCategory" style="width: 100%;">${catOpts}</select>
+          <input class="grow" id="newItemImageUrl" placeholder="Link ảnh (tùy chọn)" />
+          <input type="number" id="newItemSort" placeholder="Thứ tự hiển thị" value="0" />
+        `, async () => {
+          const name = document.getElementById("newItemName").value.trim();
+          const price = Number(document.getElementById("newItemPrice").value);
+          const category = document.getElementById("newItemCategory").value;
+          const imageUrl = document.getElementById("newItemImageUrl").value.trim();
+          const sortOrder = Number(document.getElementById("newItemSort").value || 0);
+          if (!name || isNaN(price) || !category) throw new Error("Vui lòng nhập đủ Tên, Giá và Danh mục");
+          await __demo.api("/api/menu/items", {
+            method: "POST",
+            auth: true,
+            body: { name, price, category, imageUrl, sortOrder, isAvailable: true },
+          });
+          __demo.toast("Đã thêm món.");
+          await loadItems();
+          await loadStats();
+        });
+      });
+
+      document.getElementById("reloadItems").addEventListener("click", () => __demo.withBusy(document.getElementById("reloadItems"), () => loadItems(), "Đang tải...").catch((e) => __demo.toast(e.message)));
+      document.getElementById("reloadUsers").addEventListener("click", () => __demo.withBusy(document.getElementById("reloadUsers"), () => loadUsers(), "Đang tải...").catch((e) => __demo.toast(e.message)));
+
+      if (typeof __demo !== "undefined") __demo.updateAuthPill();
+
+      (async () => {
+        try {
+          await loadStats();
+          await loadUsers();
+          await loadCustomers();
+          await loadTables();
+          await loadCategories();
+          await loadItems();
+          await loadOrders();
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      })();
+    </script>
+  </body>
+</html>

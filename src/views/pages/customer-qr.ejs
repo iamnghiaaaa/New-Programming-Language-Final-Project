@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Gọi món tại bàn", subheading: "QR token: <code id='qrToken'>" + qrToken + "</code>", nav: [{ href: "/", label: "Trang chủ" }, { href: "/cashier", label: "Thu ngân" }, { href: "/kitchen", label: "Bếp" }] }) %>
+
+      <div class="grid">
+        <div class="card col-5">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Thông tin bàn & đơn</h2>
+              <div class="hint">Giá được “chốt” tại thời điểm thêm vào đơn. Bấm tải lại nếu mạng yếu.</div>
+            </div>
+            <div class="actions">
+              <button class="secondary" id="refreshBtn">Tải lại</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <span class="pill">Bàn: <strong id="tableNumber">...</strong></span>
+            <span class="pill">Order: <code id="orderId">...</code></span>
+            <button class="secondary" id="copyOrder" title="Copy orderId">Copy</button>
+          </div>
+        </div>
+
+        <div class="card col-7">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Menu</h2>
+              <div class="hint">Chọn danh mục để lọc. Mỗi món có thể thêm nhanh theo số lượng.</div>
+            </div>
+            <div class="actions">
+              <select id="categoryFilter" style="min-width: 240px"></select>
+              <button class="secondary" id="reloadMenu">Tải menu</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div id="menuList" class="menu-grid"></div>
+          <div id="menuEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có món khả dụng trong danh mục này.</div>
+        </div>
+
+        <div class="card col-12">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Món trong đơn</h2>
+              <div class="hint">Bạn có thể cập nhật số lượng/ghi chú. Hủy món sẽ không tính tiền.</div>
+            </div>
+            <div class="actions">
+              <span class="pill">Tạm tính: <strong id="subtotal">0</strong></span>
+              <span class="pill">Giảm giá: <strong id="discount">0</strong></span>
+              <span class="pill">Tổng: <strong id="total">0</strong></span>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Món</th>
+                  <th style="width: 190px">Số lượng</th>
+                  <th>Giá</th>
+                  <th>Trạng thái</th>
+                  <th>Ghi chú</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="itemsTbody"></tbody>
+            </table>
+          </div>
+          <div id="itemsEmpty" class="empty" style="display:none; margin-top: 12px">Chưa có món nào trong đơn. Hãy chọn món từ menu.</div>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      const QR_TOKEN = "<%= qrToken %>";
+      let ORDER_ID = null;
+
+      function money(n) {
+        return (n ?? 0).toLocaleString("vi-VN");
+      }
+
+      function badgeForStatus(s) {
+        if (s === "READY" || s === "SERVED") return "badge ok";
+        if (s === "COOKING") return "badge warn";
+        if (s === "CANCELLED") return "badge bad";
+        return "badge";
+      }
+
+      async function openOrder() {
+        const data = await __demo.api(`/api/public/tables/${encodeURIComponent(QR_TOKEN)}/orders/open`, { method: "POST" });
+        document.getElementById("tableNumber").textContent = data.table.tableNumber;
+        ORDER_ID = data.order._id;
+        document.getElementById("orderId").textContent = ORDER_ID;
+      }
+
+      async function loadCategories() {
+        const cats = await __demo.api("/api/menu/categories");
+        const sel = document.getElementById("categoryFilter");
+        sel.innerHTML = "";
+        const optAll = document.createElement("option");
+        optAll.value = "";
+        optAll.textContent = "Tất cả danh mục";
+        sel.appendChild(optAll);
+        for (const c of cats) {
+          const opt = document.createElement("option");
+          opt.value = c._id;
+          opt.textContent = c.categoryName;
+          sel.appendChild(opt);
+        }
+      }
+
+      async function loadMenu() {
+        const categoryId = document.getElementById("categoryFilter").value;
+        const qs = new URLSearchParams();
+        if (categoryId) qs.set("categoryId", categoryId);
+        qs.set("isAvailable", "true");
+
+        const items = await __demo.api(`/api/public/menu/items?${qs.toString()}`);
+        const root = document.getElementById("menuList");
+        root.innerHTML = "";
+        document.getElementById("menuEmpty").style.display = items.length ? "none" : "block";
+
+        for (const it of items) {
+          const imgHtml = it.imageUrl
+            ? `<img src="${it.imageUrl.replace(/"/g, "&quot;")}" alt="${(it.name || "").replace(/"/g, "&quot;")}" class="menu-item-img" onerror="var w=this.parentElement;var p=w.querySelector('.menu-item-img-placeholder');if(p){p.style.display='flex';this.style.display='none';}" /><div class="menu-item-img-placeholder" style="display:none">🍽</div>`
+            : `<div class="menu-item-img-placeholder">🍽</div>`;
+          const el = document.createElement("div");
+          el.className = "menu-item";
+          el.innerHTML = `
+            <div class="menu-item-img-wrap">${imgHtml}</div>
+            <div class="menu-item-body">
+              <div class="row" style="justify-content:space-between; align-items:flex-start">
+                <div>
+                  <div class="name">${it.name}</div>
+                  <div class="cat">${it.category?.categoryName ?? ""}</div>
+                </div>
+                <div class="price"><strong>${money(it.price)}đ</strong></div>
+              </div>
+              <div class="controls">
+                <input aria-label="Số lượng" type="number" min="1" value="1" style="width: 90px" />
+                <button>Thêm</button>
+              </div>
+            </div>
+          `;
+          const qtyInput = el.querySelector("input");
+          const btn = el.querySelector("button");
+          btn.addEventListener("click", async () => {
+            await __demo.withBusy(btn, async () => {
+              try {
+                const quantity = Number(qtyInput.value);
+                await __demo.api(`/api/public/orders/${ORDER_ID}/items`, {
+                  method: "POST",
+                  body: { menuItemId: it._id, quantity },
+                });
+                __demo.toast("Đã thêm món.");
+                await loadOrder();
+              } catch (e) {
+                __demo.toast(e.message);
+              }
+            }, "Đang thêm...");
+          });
+          root.appendChild(el);
+        }
+      }
+
+      async function loadOrder() {
+        const data = await __demo.api(`/api/public/orders/${ORDER_ID}`);
+        document.getElementById("subtotal").textContent = money(data.order.subtotal);
+        document.getElementById("discount").textContent = money(data.order.discount);
+        document.getElementById("total").textContent = money(data.order.total);
+
+        const tbody = document.getElementById("itemsTbody");
+        tbody.innerHTML = "";
+        document.getElementById("itemsEmpty").style.display = data.items.length ? "none" : "block";
+        for (const it of data.items) {
+          const thumbUrl = it.menuItem?.imageUrl || it.imageUrl;
+          const thumbHtml = thumbUrl
+            ? `<img src="${thumbUrl.replace(/"/g, "&quot;")}" alt="" class="td-item-thumb" onerror="this.onerror=null;this.className='td-item-thumb-placeholder';this.alt='';this.textContent='🍽';" />`
+            : `<div class="td-item-thumb-placeholder">🍽</div>`;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><div class="td-item-with-thumb">${thumbHtml}<strong>${it.menuItemName ?? it.menuItem?.name ?? ""}</strong></div></td>
+            <td style="white-space:nowrap">
+              <input type="number" min="1" value="${it.quantity}" style="width: 90px" />
+              <button class="secondary">Cập nhật</button>
+            </td>
+            <td>${money(it.price)}đ</td>
+            <td><span class="${badgeForStatus(it.status)}">${it.status}</span></td>
+            <td style="min-width:220px">
+              <input placeholder="Ghi chú..." value="${(it.note ?? "").replaceAll('"', "&quot;")}" style="width: 100%" />
+            </td>
+            <td style="white-space:nowrap">
+              <button class="danger">Hủy</button>
+            </td>
+          `;
+
+          const qty = tr.querySelector('input[type="number"]');
+          const note = tr.querySelector('td:nth-child(5) input');
+          const upd = tr.querySelector("button.secondary");
+          const del = tr.querySelector("button.danger");
+
+          upd.addEventListener("click", async () => {
+            try {
+              await __demo.withBusy(upd, async () => {
+                await __demo.api(`/api/public/order-items/${it._id}`, {
+                  method: "PATCH",
+                  body: { quantity: Number(qty.value), note: note.value },
+                });
+              }, "...");
+              __demo.toast("Đã cập nhật.");
+              await loadOrder();
+            } catch (e) {
+              __demo.toast(e.message);
+            }
+          });
+          del.addEventListener("click", async () => {
+            try {
+              if (!__demo.confirmDanger("Hủy món này?")) return;
+              await __demo.withBusy(del, async () => {
+                await __demo.api(`/api/public/order-items/${it._id}`, { method: "DELETE" });
+              }, "...");
+              __demo.toast("Đã hủy món.");
+              await loadOrder();
+            } catch (e) {
+              __demo.toast(e.message);
+            }
+          });
+
+          tbody.appendChild(tr);
+        }
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", async () => {
+        try {
+          await __demo.withBusy(document.getElementById("refreshBtn"), () => loadOrder(), "Đang tải...");
+          __demo.toast("Đã tải lại.");
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      });
+      document.getElementById("reloadMenu").addEventListener("click", async () => {
+        try {
+          await __demo.withBusy(document.getElementById("reloadMenu"), () => loadMenu(), "Đang tải...");
+          __demo.toast("Đã tải menu.");
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      });
+
+      document.getElementById("copyOrder").addEventListener("click", async () => {
+        try {
+          if (!ORDER_ID) return;
+          await navigator.clipboard.writeText(ORDER_ID);
+          __demo.toast("Đã copy orderId.");
+        } catch {
+          __demo.toast("Không copy được (trình duyệt chặn).");
+        }
+      });
+
+      (async () => {
+        try {
+          await openOrder();
+          await loadCategories();
+          await loadMenu();
+          await loadOrder();
+          setInterval(() => loadOrder().catch(()=>{}), 4000);
+        } catch (e) {
+          __demo.toast(e.message);
+        }
+      })();
+    </script>
+  </body>
+</html>
+

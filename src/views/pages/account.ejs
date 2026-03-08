@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title: "Thông tin tài khoản" }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Thông tin tài khoản", subheading: "Xem và cập nhật thông tin cá nhân.", nav: [{ href: "/home", label: "Trang chủ" }], showAuthPill: true }) %>
+
+      <div class="grid account-page">
+        <div class="card col-8 account-card">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Hồ sơ</h2>
+              <div class="hint" id="profileHint">Đang tải...</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="secondary" id="saveProfileBtn">Lưu thay đổi</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div id="profileForm" class="account-form" style="display:none">
+            <div class="account-field">
+              <label class="account-label">Username</label>
+              <span id="displayUsername" class="pill account-value"></span>
+            </div>
+            <div class="account-field">
+              <label class="account-label" for="fullName">Họ tên</label>
+              <input class="grow account-input" id="fullName" placeholder="Họ tên" />
+            </div>
+            <div id="customerFields" class="account-fields-group" style="display:none">
+              <div class="account-field">
+                <label class="account-label" for="phoneNumber">Số điện thoại</label>
+                <input class="grow account-input" id="phoneNumber" placeholder="Số điện thoại" />
+              </div>
+              <div class="account-field">
+                <label class="account-label" for="email">Email</label>
+                <input class="grow account-input" id="email" type="email" placeholder="Email" />
+              </div>
+            </div>
+            <div id="staffRole" class="account-field" style="display:none">
+              <label class="account-label">Vai trò</label>
+              <span id="displayRole" class="pill account-value"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card col-4 account-card">
+          <div class="card-header">
+            <div class="meta">
+              <h2>Đổi mật khẩu</h2>
+              <div class="hint">Nhập mật khẩu hiện tại và mật khẩu mới (tối thiểu 6 ký tự).</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="account-form">
+            <div class="account-field">
+              <label class="account-label" for="currentPassword">Mật khẩu hiện tại</label>
+              <input class="grow account-input" id="currentPassword" type="password" placeholder="Mật khẩu hiện tại" autocomplete="current-password" />
+            </div>
+            <div class="account-field">
+              <label class="account-label" for="newPassword">Mật khẩu mới</label>
+              <input class="grow account-input" id="newPassword" type="password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" minlength="6" autocomplete="new-password" />
+            </div>
+            <div class="account-field account-field-actions">
+              <button type="button" id="changePasswordBtn" class="secondary">Đổi mật khẩu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      if (!__demo.requireAuth("/")) throw new Error("redirect");
+      __demo.updateAuthPill();
+
+      const user = __demo.getUser();
+      // Trang chủ: nhân viên → /home, khách → /customer
+      const homeLink = document.querySelector(".topbar .row a[href=\"/home\"]");
+      if (homeLink && user && user.type === "customer") homeLink.href = "/customer";
+      let me = null;
+
+      async function loadMe() {
+        try {
+          me = await __demo.api("/api/auth/me", { auth: true });
+          document.getElementById("profileHint").textContent = me.type === "customer" ? "Khách hàng" : "Nhân viên";
+          document.getElementById("displayUsername").textContent = me.username || "(chưa đặt)";
+          document.getElementById("fullName").value = me.fullName || "";
+          if (me.type === "customer") {
+            document.getElementById("customerFields").style.display = "block";
+            document.getElementById("staffRole").style.display = "none";
+            document.getElementById("phoneNumber").value = me.phoneNumber || "";
+            document.getElementById("email").value = me.email || "";
+          } else {
+            document.getElementById("customerFields").style.display = "none";
+            document.getElementById("staffRole").style.display = "block";
+            document.getElementById("displayRole").textContent = me.role || "";
+          }
+          document.getElementById("profileForm").style.display = "block";
+        } catch (e) {
+          document.getElementById("profileHint").textContent = "Lỗi: " + e.message;
+          __demo.toast(e.message);
+        }
+      }
+
+      document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+        await __demo.withBusy(document.getElementById("saveProfileBtn"), async () => {
+          try {
+            const body = me.type === "customer"
+              ? { fullName: document.getElementById("fullName").value, phoneNumber: document.getElementById("phoneNumber").value, email: document.getElementById("email").value }
+              : { fullName: document.getElementById("fullName").value };
+            await __demo.api("/api/auth/me", { method: "PATCH", auth: true, body });
+            __demo.toast("Đã lưu.");
+            const u = __demo.getUser();
+            if (u) {
+              u.fullName = body.fullName;
+              if (me.type === "customer") { u.phoneNumber = body.phoneNumber; u.email = body.email; }
+              __demo.setUser(u);
+            }
+            __demo.updateAuthPill();
+          } catch (e) {
+            __demo.toast(e.message);
+          }
+        }, "Đang lưu...");
+      });
+
+      document.getElementById("changePasswordBtn").addEventListener("click", async () => {
+        const current = document.getElementById("currentPassword").value;
+        const newP = document.getElementById("newPassword").value;
+        if (!newP || newP.length < 6) return __demo.toast("Mật khẩu mới tối thiểu 6 ký tự");
+        await __demo.withBusy(document.getElementById("changePasswordBtn"), async () => {
+          try {
+            await __demo.api("/api/auth/me/password", { method: "PATCH", auth: true, body: { currentPassword: current, newPassword: newP } });
+            __demo.toast("Đã đổi mật khẩu.");
+            document.getElementById("currentPassword").value = "";
+            document.getElementById("newPassword").value = "";
+          } catch (e) {
+            __demo.toast(e.message);
+          }
+        }, "Đang đổi...");
+      });
+
+      loadMe();
+    </script>
+  </body>
+</html>

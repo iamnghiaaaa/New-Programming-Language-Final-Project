@@ -15,11 +15,17 @@ const paymentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Chưa thanh toán", "Thanh toán thành công"],
-      default: "Chưa thanh toán",
+      enum: ["PENDING", "SUCCEEDED", "FAILED", "CANCELLED"],
+      default: "PENDING",
     },
+    paidAt: { type: Date },
+    providerRef: { type: String, trim: true },
+    receivedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
 );
+
+paymentSchema.index({ order: 1, createdAt: -1 });
+paymentSchema.index({ status: 1, createdAt: -1 });
 
 export default mongoose.model("Payment", paymentSchema);

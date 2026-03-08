@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <%- include("../partials/head", { title }) %>
+  <body>
+    <div class="container">
+      <%- include("../partials/topbar", { heading: "Trang chủ", subheading: "Chọn giao diện làm việc.", nav: [], showAuthPill: true }) %>
+
+      <!-- Thông tin nhà hàng -->
+      <section class="home-hero">
+        <div class="home-hero-logo"></div>
+        <h1 class="home-restaurant-name">Nhà hàng QR Order</h1>
+        <p class="home-restaurant-tagline">Đặt món nhanh – Quét mã QR tại bàn</p>
+        <div class="home-restaurant-info">
+          <span class="home-info-item">
+            <span class="home-info-icon">📍</span>
+            <span>123 Đường Mẫu, Quận 1, TP.HCM</span>
+          </span>
+          <span class="home-info-item">
+            <span class="home-info-icon">📞</span>
+            <span>028 1234 5678</span>
+          </span>
+          <span class="home-info-item">
+            <span class="home-info-icon">🕐</span>
+            <span>10:00 – 22:00 (T2 – CN)</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Khu vực làm việc theo role -->
+      <section class="home-workspace">
+        <div class="home-welcome-card card">
+          <div class="home-welcome-header">
+            <h2>Chào mừng, <span id="homeUserName">...</span></h2>
+            <p class="hint" id="homeHint">Đang kiểm tra quyền...</p>
+          </div>
+          <div class="divider"></div>
+          <p class="home-workspace-label">Chọn giao diện làm việc</p>
+          <div class="home-action-grid" id="homeLinks"></div>
+        </div>
+      </section>
+    </div>
+
+    <%- include("../partials/toast") %>
+    <script src="/common.js"></script>
+    <script>
+      if (!__demo.requireRole(["Quản lý", "Nhân viên", "Nhà bếp"], { redirectTo: "/" })) {
+        throw new Error("unauthorized");
+      }
+      const user = __demo.getUser();
+      const name = user.fullName || user.username || "Nhân viên";
+      document.getElementById("homeUserName").textContent = name;
+
+      const hint = document.getElementById("homeHint");
+      const linksEl = document.getElementById("homeLinks");
+
+      if (user.role === "Quản lý") {
+        hint.textContent = "Bạn có quyền truy cập Quản trị, Bếp và Thu ngân.";
+        linksEl.innerHTML = `
+          <a class="home-action-card" href="/admin">
+            <span class="home-action-icon">⚙️</span>
+            <span class="home-action-title">Quản trị</span>
+            <span class="home-action-desc">Tài khoản, bàn, danh mục, menu</span>
+          </a>
+          <a class="home-action-card" href="/kitchen">
+            <span class="home-action-icon">🍳</span>
+            <span class="home-action-title">Bếp</span>
+            <span class="home-action-desc">Queue món, cập nhật trạng thái</span>
+          </a>
+          <a class="home-action-card" href="/cashier">
+            <span class="home-action-icon">💳</span>
+            <span class="home-action-title">Thu ngân</span>
+            <span class="home-action-desc">Đơn hàng, thanh toán, đóng bàn</span>
+          </a>
+        `;
+      } else if (user.role === "Nhà bếp") {
+        hint.textContent = "Bạn truy cập giao diện Bếp.";
+        linksEl.innerHTML = `
+          <a class="home-action-card home-action-card-single" href="/kitchen">
+            <span class="home-action-icon">🍳</span>
+            <span class="home-action-title">Vào Bếp</span>
+            <span class="home-action-desc">Xem và cập nhật trạng thái món</span>
+          </a>
+        `;
+      } else {
+        hint.textContent = "Bạn truy cập giao diện Thu ngân.";
+        linksEl.innerHTML = `
+          <a class="home-action-card home-action-card-single" href="/cashier">
+            <span class="home-action-icon">💳</span>
+            <span class="home-action-title">Vào Thu ngân</span>
+            <span class="home-action-desc">Đơn hàng, thanh toán, đóng bàn</span>
+          </a>
+        `;
+      }
+      if (typeof __demo !== "undefined") __demo.updateAuthPill();
+    </script>
+  </body>
+</html>
